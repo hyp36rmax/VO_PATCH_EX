@@ -19,7 +19,7 @@ def load():
 
 
 def tables(vp, build):
-    custom = build.short in ('retail', 'jpre')
+    custom = build.md5 in vp.CUSTOM_BUILDS
     names = ['Gamepad (XInput)', 'Twin-stick (XInput)',
              'Keyboard (Simple)', 'Keyboard (Real)']
     if custom:
@@ -39,7 +39,7 @@ def tables(vp, build):
     for retail, jpre, player in ((0x422b4, 0x41974, 1), (0x1bc147, 0x1b6ab7, 2)):
         target = struct.pack('<I', vp.symbol_va(('TWIN', 'custom%dp' % player), build)).hex()
         matches = [off for off, _old, new in rows if new == target]
-        assert matches == ([retail if build.short == 'retail' else jpre] if custom else [])
+        assert matches == ([retail if build.short == 'retail' else build.sites[retail][0]] if custom else [])
     if custom:
         for site, target in ((0x96739, 'SPENDNONE'), (0x95be4, ('CUSTOM', 'page'))):
             offset = site if build.short == 'retail' else build.sites[site][0]
@@ -95,7 +95,7 @@ def emulate(vp, build, ucmod, regs):
         assert uc.reg_read(regs.UC_X86_REG_EIP) == end, (build.short, entry)
 
     # Execute both directions of the F7 mapping for each player and profile.
-    order = [1, 2, 4, 5, 6, 7, 8, 9, 10, 3, 0] if build.short in ('retail', 'jpre') else [1, 2, 3, 0]
+    order = [1, 2, 4, 5, 6, 7, 8, 9, 10, 3, 0] if build.md5 in vp.CUSTOM_BUILDS else [1, 2, 3, 0]
     frame = stack + 0x800
     for player in range(2):
         for pos, device in enumerate(order):

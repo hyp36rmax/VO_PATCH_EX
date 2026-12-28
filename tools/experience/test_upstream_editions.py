@@ -4,6 +4,7 @@ Synthetic fixtures substitute only the source digest and exercise real patch sit
 The package's file loader, backup, replacement and restore run on temporary copies.
 """
 import hashlib
+import os
 import importlib.util
 from pathlib import Path
 import shutil
@@ -108,6 +109,43 @@ for build in (v.OEM, v.JP, v.PVR):
             hashes.md5.side_effect = fixture_md5
             exercise(root, build, True)
         assert not v.Patcher().load(str(root / build.exe))[1]
+        if (internal/'edition_parity.py').exists():
+            from test_edition_parity import fixture
+            import edition_parity
+            with patch.dict(os.environ, VO_EX_EDITION_TEST='1', VO_EX_TEST_ASPECT='32:9'):
+                trial = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(trial)
+                b = trial.BUILDS[build.md5]
+                raw = fixture(b)
+                raw[:512] = data[:512]
+                candidate = edition_parity.controller_build(vars(trial), b, raw)
+                trial.CUSTOM_BUILDS |= {b.md5}
+                for pos, old, _ in reversed(trial.by_key(candidate)['padxinput'][2]):
+                    if pos < b.size:
+                        raw[pos:pos+len(old)//2] = bytes.fromhex(old)
+                trial.CUSTOM_BUILDS -= {b.md5}
+                data = raw
+                game = root/'trial game'
+                game.mkdir()
+                exe = game/b.exe
+                exe.write_bytes(data)
+                with patch.object(trial, 'hashlib', wraps=hashlib) as hashes, patch.object(sys.modules['normal_install'], 'hashlib', hashes):
+                    hashes.md5.side_effect = fixture_md5
+                    p = trial.Patcher()
+                    assert p.load(str(exe))[1]
+                    if b is trial.PVR:
+                        assert not p.apply({'hires': True})[0] and exe.read_bytes() == data
+                    ok, log = p.apply({'padxinput': True})
+                    assert ok, log
+                    assert (game/'vontanita.dll').read_bytes() == trial.tanita_dll()
+                    assert p.build is b and b.md5 not in trial.CUSTOM_BUILDS
+                    assert not trial._PRIVATE_3840
+                    assert not p.load(str(exe))[1]
+                    p.restore()
+                    assert exe.read_bytes() == data
+                    assert not (game/'vontanita.dll').exists()
+                    assert not (game/'.vo-ex-trial-helper').exists()
+                    print('PASS trial Apply/Restore', b.short)
 
 for path in map(Path, sys.argv[2:]):
     with tempfile.TemporaryDirectory() as folder:

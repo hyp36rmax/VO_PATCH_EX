@@ -73,7 +73,12 @@ def bind(cls,scope,package):
     # recipes. Never infer eligibility from a missing or damaged catalog.
     upstream_editions = (scope['OEM'], scope['JP'], scope['PVR'])
 
+    trial = (payload['version']['kind'] == 'development' and
+             os.environ.get('VO_EX_EDITION_TEST') == '1')
     for edition in upstream_editions:
+        if trial:
+            edition.note = ((edition.note or '') + ' Experimental expanded F7 with XInput. Single display only.').strip()
+            continue
         edition.note = ((edition.note or '') + ' Upstream options only. Standard XInput and keyboard '
                         'profiles are available. Expanded Twin-Sticks and F5 Display are unavailable.').strip()
 
@@ -89,6 +94,10 @@ def bind(cls,scope,package):
                 return False, ['Existing executable backup differs from this edition. No changes applied.']
         except OSError as exc:
             return False, ['Cannot verify original and backup: ' + str(exc)]
+        if trial:
+            from edition_parity import trial_apply
+            return trial_apply(scope, self, raw, wanted, original_apply,
+                               os.environ.get('VO_EX_TEST_ASPECT', ''))
         ok, logs = original_apply(self, wanted)
         if ok:
             logs.append(build.name + ': upstream patch options only. Controller Expansion and Display Expansion are unavailable for this edition.')
@@ -176,7 +185,19 @@ def bind(cls,scope,package):
             backup = self.exe_path + '.bak'
             if scope['backup_is_original'](backup) is not self.build:
                 return ['Restore stopped. A matching original executable backup is required.']
-            return original_restore(self)
+            logs = original_restore(self)
+            marker = root/'.vo-ex-trial-helper'
+            if marker.is_file() and Path(self.exe_path).read_bytes() == Path(backup).read_bytes():
+                helper = root/'vontanita.dll'
+                try:
+                    dll = scope['tanita_dll']()
+                    if marker.read_bytes() == (self.build.md5+sha(dll)).encode() and not helper.is_symlink():
+                        if helper.is_file() and helper.read_bytes() == dll:
+                            helper.unlink()
+                        marker.unlink()
+                except (OSError, ValueError) as exc:
+                    logs.append('Controller helper retained: '+str(exc))
+            return logs
         try:
             if journal.exists():
                 manifest=json.loads((journal/'ownership.json').read_text())

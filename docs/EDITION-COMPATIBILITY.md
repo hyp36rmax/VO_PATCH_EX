@@ -38,3 +38,27 @@ F7 and persistence against each original. The 29 additional controller
 sites are absent from all three maps. For display support, locate and test
 each edition's F5 callback, startup and resize paths. Verify SGL presentation
 independently before enabling any PowerVR dual-output mode.
+
+## PVR02 private Windows trial
+
+The table above describes normal launch. Development packages also include
+`Test-Editions.cmd`. It opens the same patcher with a single-installation
+aspect choice. Use a separate clean directory for each edition. Enable XInput
+to install expanded F7 profiles, including Reflex Adapt Dreamcast and Saturn.
+The patcher checks the original file and controller dispatch instructions
+before applying the trial. If a check fails, retain the offset from the log.
+
+| Edition | Trial single-display choices with resolution patch enabled |
+|---|---|
+| USA OEM, Japanese original | Native, 1920×1080, 2560×1080, 3840×1080 |
+| PowerVR | Native or SGL 1024×576 |
+
+Leaving the resolution option unchecked retains native rendering. Restore
+Original before changing profiles. F5 Display, dual output and live aspect
+switching are unavailable on these editions. Retail and Japanese rerelease
+continue through the standard Experience route.
+
+Run `python tools/experience/test_edition_parity.py PATH_TO_JPRE_EXE` to compare
+the mapped controller patch with the Japanese rerelease reference. The other
+three layouts use synthetic fixtures. Real installation, controller assignment,
+rendering and gameplay remain unverified on those editions.

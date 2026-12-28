@@ -27,6 +27,9 @@ def main():
  assert source.count(needle)==1
  adapter="from release_version import VERSION as _release_version, configure as _configure_version\n_configure_version(globals())\nif __name__ == '__main__' and '--version' in __import__('sys').argv[1:]:\n    print(_release_version)\n    raise SystemExit(0)\nfrom normal_install import bind as _experience_bind\n_experience_bind(Patcher, globals(), os.path.join(os.path.dirname(__file__), 'experience'))\n\n"
  (internal/'v-on-patcher.py').write_text(source.replace(needle,adapter+needle))
+ if a.build_kind == 'development':
+  shutil.copy2(HERE/'edition_parity.py',internal/'edition_parity.py')
+  shutil.copy2(HERE/'Test-Editions.cmd',out/'Test-Editions.cmd')
  shutil.copy2(HERE/'normal_install.py',internal/'normal_install.py')
  shutil.copy2(HERE/'compact_catalog.py',internal/'compact_catalog.py')
  shutil.copy2(HERE/'release_version.py',internal/'release_version.py')
