@@ -77,7 +77,9 @@ def bind(cls,scope,package):
              os.environ.get('VO_EX_EDITION_TEST') == '1')
     for edition in upstream_editions:
         if trial:
-            edition.note = ((edition.note or '') + ' Experimental expanded F7 with XInput. Single display only.').strip()
+            message = (' Controller trial only. Original PowerVR graphics options.'
+                       if edition is scope['PVR'] else ' Single display only.')
+            edition.note = ((edition.note or '') + ' Experimental expanded F7 with XInput.' + message).strip()
             continue
         edition.note = ((edition.note or '') + ' Upstream options only. Standard XInput and keyboard '
                         'profiles are available. Expanded Twin-Sticks and F5 Display are unavailable.').strip()

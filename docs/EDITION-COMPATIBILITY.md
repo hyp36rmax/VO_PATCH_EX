@@ -42,8 +42,8 @@ independently before enabling any PowerVR dual-output mode.
 ## PVR02 private Windows trial
 
 The table above describes normal launch. Development packages also include
-`Test-Editions.cmd`. It opens the same patcher with a single-installation
-aspect choice. Use a separate clean directory for each edition. Enable XInput
+`Test-Editions.cmd`. Choose 1 for controllers only, including PowerVR. Choose 2 for
+the optional OEM or original Japanese aspect trial. Use a separate clean directory for each edition. Enable XInput
 to install expanded F7 profiles, including Reflex Adapt Dreamcast and Saturn.
 The patcher checks the original file and controller dispatch instructions
 before applying the trial. If a check fails, retain the offset from the log.
@@ -51,7 +51,7 @@ before applying the trial. If a check fails, retain the offset from the log.
 | Edition | Trial single-display choices with resolution patch enabled |
 |---|---|
 | USA OEM, Japanese original | Native, 1920×1080, 2560×1080, 3840×1080 |
-| PowerVR | Native or SGL 1024×576 |
+| PowerVR | Controller Expansion only. All aspect overrides ignored. |
 
 Leaving the resolution option unchecked retains native rendering. Restore
 Original before changing profiles. F5 Display, dual output and live aspect

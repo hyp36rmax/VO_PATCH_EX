@@ -117,7 +117,7 @@ for build in (v.OEM, v.JP, v.PVR):
                 spec.loader.exec_module(trial)
                 b = trial.BUILDS[build.md5]
                 raw = fixture(b)
-                raw[:512] = data[:512]
+                raw[:sections[0][0]] = data[:sections[0][0]]
                 candidate = edition_parity.controller_build(vars(trial), b, raw)
                 trial.CUSTOM_BUILDS |= {b.md5}
                 for pos, old, _ in reversed(trial.by_key(candidate)['padxinput'][2]):
@@ -127,14 +127,26 @@ for build in (v.OEM, v.JP, v.PVR):
                 data = raw
                 game = root/'trial game'
                 game.mkdir()
+                art = bytes(b.art[1])
+                b.art = (b.art[0], len(art), hashlib.md5(art).hexdigest(), *b.art[3:])
+                (game/b.art[0]).write_bytes(art)
                 exe = game/b.exe
                 exe.write_bytes(data)
                 with patch.object(trial, 'hashlib', wraps=hashlib) as hashes, patch.object(sys.modules['normal_install'], 'hashlib', hashes):
                     hashes.md5.side_effect = fixture_md5
                     p = trial.Patcher()
                     assert p.load(str(exe))[1]
-                    if b is trial.PVR:
-                        assert not p.apply({'hires': True})[0] and exe.read_bytes() == data
+                    for ratio, size in [('4:3',False), ('16:9',(1920,1080)),
+                                        ('21:9',(2560,1080)), ('32:9',(3840,1080))]:
+                        def inspect(patcher, options):
+                            assert options['hires'] == (True if b is trial.PVR else size)
+                            assert trial._PRIVATE_3840 == (b is not trial.PVR and ratio == '32:9')
+                            if b is not trial.PVR and size:
+                                trial._hires_check_size(*size)
+                            return True, []
+                        result, logs = edition_parity.trial_apply(vars(trial), p, data,
+                                                                   {'hires': True}, inspect, ratio)
+                        assert result and not trial._PRIVATE_3840, logs
                     ok, log = p.apply({'padxinput': True})
                     assert ok, log
                     assert (game/'vontanita.dll').read_bytes() == trial.tanita_dll()

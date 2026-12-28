@@ -92,16 +92,13 @@ def trial_apply(scope, patcher, raw, wanted, apply, aspect):
     ok = False
     try:
         options = dict(wanted)
-        if options.get('hires') and aspect:
-            if original is scope['PVR'] and aspect not in ('4:3', '16:9'):
-                raise ValueError('PowerVR supports native or 1024x576 only')
+        # SGL stays entirely under upstream control, including its wide option.
+        if original is not scope['PVR'] and options.get('hires') and aspect:
             sizes = {'4:3': False, '16:9': (1920, 1080), '21:9': (2560, 1080),
                      '32:9': (3840, 1080)}
             if aspect not in sizes:
                 raise ValueError('Unsupported aspect ratio')
             options['hires'] = sizes[aspect]
-            if original is scope['PVR'] and options['hires']:
-                options['hires'] = scope['PVR_WIDE']
             scope['_PRIVATE_3840'] = aspect == '32:9'
         if options.get('padxinput'):
             patcher.build = controller_build(scope, original, raw)
