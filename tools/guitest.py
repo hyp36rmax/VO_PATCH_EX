@@ -100,7 +100,12 @@ def main():
         print('note: no tkinter, so the window was not tested')
         return skip
     try:
-        tk.Tk().destroy()
+        probe = tk.Tk()
+        # Aqua Tk 9 queues showRootWindow for idle. Drain it before destroying
+        # the probe so it cannot run against a freed window during run_tk().
+        if probe.tk.call('tk', 'windowingsystem') == 'aqua':
+            probe.update()
+        probe.destroy()
     except tk.TclError as exc:
         print('note: no display (%s), so the window was not tested - run it '
               'under xvfb-run' % exc)
