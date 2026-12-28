@@ -71,8 +71,8 @@ INPUTS = [
 PROFILES = ['Gamepad (XInput)', 'Twin-stick (XInput)', 'Twin-Stick (Custom)',
             'Twin-Stick (Tanita)', 'Twin-Stick (HORI EX)',
             'Keyboard (Simple)', 'Keyboard (Real)',
-            'Twin-Stick (Raphnet DC)', 'Twin-Stick (Raphnet Saturn)']
-PROFILE_LABELS = ('gamepad', 'twin', 'custom', 'tanita', 'hori', 'simple', 'real', 'raphnet_dc', 'raphnet_saturn')
+            'Twin-Stick (Raphnet DC)', 'Twin-Stick (Raphnet Saturn)', 'Twin-Stick (Reflex DC)', 'Twin-Stick (Reflex Saturn)']
+PROFILE_LABELS = ('gamepad', 'twin', 'custom', 'tanita', 'hori', 'simple', 'real', 'raphnet_dc', 'raphnet_saturn', 'reflex_dc', 'reflex_saturn')
 
 DEVLIST_LEN = 32        # the run the device list is written into
 

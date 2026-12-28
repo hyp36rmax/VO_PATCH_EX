@@ -27,9 +27,9 @@ def tables(vp, build):
     strings = vp.link('PAD_PROFILES', build)
     base = vp.cave_va('PAD_PROFILES', build)
     if custom:
-        names[5:5] = ['Twin-Stick (Raphnet DC)', 'Twin-Stick (Raphnet Saturn)']
-        raw = vp.link('RAPH', build)[vp.BLOBS['RAPH'][2]['profiles']:][:40]
-        pointers = struct.unpack('<10I', raw)
+        names[5:5] = ['Twin-Stick (Raphnet DC)', 'Twin-Stick (Raphnet Saturn)', 'Twin-Stick (Reflex DC)', 'Twin-Stick (Reflex Saturn)']
+        raw = vp.link('RAPH', build)[vp.BLOBS['RAPH'][2]['profiles']:][:48]
+        pointers = struct.unpack('<12I', raw)
     else:
         pointers = struct.unpack('<8I', vp.link('PAD_DEVLIST', build))
     actual = [strings[p - base:].split(b'\0')[0].decode() for p in pointers if p]
@@ -95,7 +95,7 @@ def emulate(vp, build, ucmod, regs):
         assert uc.reg_read(regs.UC_X86_REG_EIP) == end, (build.short, entry)
 
     # Execute both directions of the F7 mapping for each player and profile.
-    order = [1, 2, 4, 5, 6, 7, 8, 3, 0] if build.short in ('retail', 'jpre') else [1, 2, 3, 0]
+    order = [1, 2, 4, 5, 6, 7, 8, 9, 10, 3, 0] if build.short in ('retail', 'jpre') else [1, 2, 3, 0]
     frame = stack + 0x800
     for player in range(2):
         for pos, device in enumerate(order):
@@ -120,10 +120,10 @@ def emulate(vp, build, ucmod, regs):
         uc.reg_write(regs.UC_X86_REG_EAX, 1)
         uc.reg_write(regs.UC_X86_REG_EDX, sym('STATE'))
         run(('PADX', 'padpoll'))
-        uses_pad = device in (1, 2) or (device in (4, 6) and len(order) == 9)
+        uses_pad = device in (1, 2) or (device in (4, 6) and len(order) == 11)
         assert bytes(uc.mem_read(sym('PADIDX'), 2)) == (b'\x01\x02' if uses_pad else b'\x05\x01')
 
-    if len(order) != 9:
+    if len(order) != 11:
         return
     # Every profile pairing allocates each API independently, P1 first.
     word(('PADX', 'tanitafn'), xinput)

@@ -21,7 +21,7 @@ extern PADIDX                   ; the slot map, see padpoll; commitdev.asm
 extern PADRETRY                 ; clears it. And its miss counter.
 extern DEVICES                  ; committed device per player, + player * 4
 extern TANITA_DEVICE, HORI_DEVICE, CUSTOM_EDIT_DEVICE
-extern RAPH_DC_DEVICE, RAPH_SATURN_DEVICE, NATIVE_POLL, NATIVE_KEYS
+extern NATIVE_POLL, NATIVE_KEYS
 extern CUSTOM_DEVICE            ; 4 on verified builds; 1 otherwise (already accepted)
 extern DZTHR1                   ; stick thresholds out of 32767, 1P then
                                 ; 2P, indexed by the block's player. Written
@@ -265,10 +265,13 @@ tick:
     mov     dword [ebp - 4], 0
 
     mov     eax, [ebx]
-    cmp     dword [DEVICES + eax*4], RAPH_DC_DEVICE
-    je      .native
-    cmp     dword [DEVICES + eax*4], RAPH_SATURN_DEVICE
-    je      .native
+    cmp     dword [ownership_enabled],4
+    jne     .ordinary
+    mov     edx,[DEVICES + eax*4]
+    sub     edx,7
+    cmp     edx,3
+    jbe     .native
+.ordinary:
     cmp     dword [DEVICES + eax*4], TANITA_DEVICE
     je      .poll
     call    resolve

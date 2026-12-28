@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Raphnet identity/decoder/claim rules and emitted x86 integration.
+"""Raphnet and Reflex decoder/claim rules and emitted x86 integration.
 
 Synthetic HID values and mocked Windows calls are not physical validation.
-Run the acceptance checklist on Windows before committing this milestone.
+Verify both adapters in Windows before release.
 """
 import os
 import itertools
@@ -27,7 +27,35 @@ def native_rules():
 #include <assert.h>
 #include "raphnet_map.h"
 #include "controller_logic.h"
+#include "reflex_map.h"
 int main(void) {
+    /* Replay every combination of twelve physical contacts independently
+     * of the decoder. Include opposite directions and both triggers. */
+    for (unsigned kind=9;kind<=10;kind++) {
+        assert(von_source_first(kind)==0 && von_source_end(kind)==4);
+        ReflexStart key={0};
+        for (unsigned m=0;m<4096;m++) {
+            unsigned b=m&15,lt=0,rt=0;
+            if (kind==9) {
+                b|=(m&48)<<4 | (m&192) | (m&256)<<6 | (m&1024)<<5 | (m&2048)<<2;
+            } else {
+                b|=(m&16)<<11 | (m&32)<<8 | (m&64)<<8 | (m&128)<<1 | (m&2048)>>2;
+                lt=m&256?255:64;
+                rt=m&1024?255:64;
+            }
+            b|=(m&512)<<3;
+            assert(reflex_controls(&key,kind,b,lt,rt,0)==m);
+        }
+        assert(!reflex_controls(&key,kind,16,0,0,1));
+        assert(reflex_controls(&key,kind,0,0,0,50)==VON_START);
+        assert(reflex_controls(&key,kind,0,0,0,55)==VON_START);
+        assert(!reflex_controls(&key,kind,0,0,0,130));
+        assert(reflex_controls(&key,kind,32,0,0,150)==(kind==9?VON_PAUSE:0));
+        assert(!reflex_controls(&key,kind,16,0,0,200));
+        assert(!reflex_controls(&key,kind,16,0,0,1399));
+        assert(reflex_controls(&key,kind,0x410,0,0,1400)==(kind==10?VON_PAUSE:0));
+        assert(!reflex_controls(&key,kind,0,0,0,1500));
+    }
     for(unsigned rev=0;rev<65536;++rev) {
         assert(von_hid_identity(0x289b,8,rev)==VON_HID_DC_V1);
         assert(von_hid_identity(0x289b,0x43,rev)==VON_HID_SATURN_V2);
@@ -76,7 +104,7 @@ int main(void) {
         assert(von_start_edge(&ready,connected,1u<<a)==a);
         assert(von_start_edge(&ready,connected,1u<<a)==-1); /* held */
         assert(von_claim(owners,0,a) && von_claim(owners,1,b));
-        for(unsigned kind=0;kind<10;++kind) {
+        for(unsigned kind=0;kind<11;++kind) {
             int family=von_kind_family(kind);
             assert(von_owned_source(owners,0,kind)==(family==von_source_family(a)));
             if(family>=0) assert(von_source_first(kind)<=a && a<von_source_end(kind)
@@ -130,7 +158,7 @@ def integration(vp, build):
         sp = uc.reg_read(r.UC_X86_REG_ESP)
         if address == helper:
             player, kind, target = struct.unpack('<3I', uc.mem_read(sp+4, 12))
-            assert player < 2 and kind in (7, 8)
+            assert player < 2 and kind in (7, 8, 9, 10)
             reads.append((player, kind))
             uc.mem_write(target, struct.pack('<I', 0 if failed[player] else controls[player]))
             # Skip xor eax,eax, preserving the stdcall return and failure code.
@@ -159,10 +187,10 @@ def integration(vp, build):
     left = [0x20, 0x10, 0x80, 0x40, 0, 0, 0, 0, 1, 0, 2, 0]
     right = [0, 0, 0, 0, 0x20, 0x10, 0x80, 0x40, 0, 1, 0, 2]
     cases = [0] + [1 << i for i in range(14)] + [0xf00, 0x999, 0x555, 0xaaa]
-    for devices in itertools.product(range(9), repeat=2):
+    for devices in itertools.product(range(11), repeat=2):
         uc.mem_write(sym('DEVICES'), struct.pack('<2I', *devices))
         for player in (0, 1):
-            if devices[player] not in (7, 8):
+            if devices[player] not in (7, 8, 9, 10):
                 continue
             uc.reg_write(r.UC_X86_REG_EAX, devices[player])
             uc.reg_write(r.UC_X86_REG_ECX, player)
@@ -196,19 +224,22 @@ def integration(vp, build):
                 assert uc.mem_read(sym('ACCEPT%d' % (player+1)), 1)[0] == (128 if value & 0x1000 else 0)
     # Start/Pause use separate window-message paths, work without the input
     # tick, and only fire on an edge. A Saturn decoder never emits Pause.
-    uc.mem_write(sym('DEVICES'), struct.pack('<2I', 7, 8))
-    controls[:] = [0, 0]
-    run(('PADX', 'pollpads'))
-    for player, bit, key in ((0, 0x1000, 0x20), (0, 0x2000, 0x72), (1, 0x1000, 0x20)):
-        events.clear()
-        controls[player] = bit
+    for pair in ((7,8), (9,10), (10,9), (7,10), (9,8)):
+        uc.mem_write(sym('DEVICES'), struct.pack('<2I', *pair))
+        controls[:] = [0, 0]
         run(('PADX', 'pollpads'))
-        assert [e[2] for e in events] == [key]
-        events.clear()
-        run(('PADX', 'pollpads'))
-        assert not events
-        controls[player] = 0
-        run(('PADX', 'pollpads'))
+        for player, bit, key in ((0, 0x1000, 0x20), (0, 0x2000, 0x72), (1, 0x1000, 0x20), (1, 0x2000, 0x72)):
+            if bit == 0x2000 and pair[player] == 8:
+                continue
+            events.clear()
+            controls[player] = bit
+            run(('PADX', 'pollpads'))
+            assert [e[2] for e in events] == [key]
+            events.clear()
+            run(('PADX', 'pollpads'))
+            assert not events
+            controls[player] = 0
+            run(('PADX', 'pollpads'))
     failed[0] = True
     controls[0] = 0x3fff
     events.clear()
@@ -227,7 +258,7 @@ def main():
     assert b'VonTwinGetState\0' in vp.tanita_dll()
     for build in (vp.RETAIL, vp.JPRE):
         integration(vp, build)
-        print('%s: native Raphnet integration passed' % build.name)
+        print('%s: Raphnet and Reflex integration passed' % build.name)
     print('identity, exhaustive mappings, claim edges, family ownership: passed')
 
 

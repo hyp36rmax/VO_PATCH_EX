@@ -11,7 +11,7 @@ static inline int von_source_family(int source) {
 }
 static inline int von_kind_family(unsigned kind) {
     return kind==5?1:kind==7?2:kind==8?3:
-           (kind==1 || kind==2 || kind==4 || kind==6)?0:-1;
+           (kind==1 || kind==2 || kind==4 || kind==6 || kind==9 || kind==10)?0:-1;
 }
 static inline int von_source_first(unsigned kind) {
     int family=von_kind_family(kind);

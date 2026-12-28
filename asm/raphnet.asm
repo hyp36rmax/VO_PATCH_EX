@@ -4,9 +4,10 @@ extern DEVICES, EXIT1P, EXIT2P, TICK, TWIN_BLOCK1, TWIN_BLOCK2
 extern RAPH_DISPATCH1, RAPH_DISPATCH2
 extern CUSTOM_EDIT_DEVICE, HWND, POSTMSG, LOADLIB, GETPROC
 extern PROFILE_0, PROFILE_1, PROFILE_2, PROFILE_3, PROFILE_4, PROFILE_5, PROFILE_6
+extern REFLEX_DC_NAME, REFLEX_SATURN_NAME
 extern RAPH_DC_NAME, RAPH_SATURN_NAME
 
-; Original bounds are raised to eight only on the verified builds. Existing
+; Original bounds are raised to ten only on the verified builds. Existing
 ; ids still take the original table (including the other profile patches).
 dispatch1:
     cmp eax,7
@@ -70,7 +71,7 @@ pollkeys:
 .player:
     mov eax,[DEVICES+esi*4]
     sub eax,7
-    cmp eax,1
+    cmp eax,3
     ja .clear
     mov eax,esi
     mov edx,pumpstate
@@ -110,7 +111,7 @@ pollkeys:
 align 4
 profiles:
     dd PROFILE_0,PROFILE_1,PROFILE_2,PROFILE_3,PROFILE_4
-    dd RAPH_DC_NAME,RAPH_SATURN_NAME,PROFILE_5,PROFILE_6,0
+    dd RAPH_DC_NAME,RAPH_SATURN_NAME,REFLEX_DC_NAME,REFLEX_SATURN_NAME,PROFILE_5,PROFILE_6,0
 enabled: dd CUSTOM_EDIT_DEVICE
 nativefn: dd 0
 pumpstate: dd 0

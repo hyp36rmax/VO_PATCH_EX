@@ -33,7 +33,10 @@ assert now['BOSSES_AUTHOR'] == 'Vortyne'
 # Device 2 was inserted next to the other startup checks. Compare by
 # address and keep the exact label, help, expected bytes and destinations.
 a, b = now['BY_KEY']['padxinput'], before['BY_KEY']['padxinput']
-assert a[:2] == b[:2] and sorted(a[2]) == sorted(b[2])
+assert a[0] == b[0]
+assert a[1].replace(', Reflex Adapt DC/Saturn', '').replace(
+    'Reflex Adapt (XInput): choose DC or Saturn manually. Tap Start to accept.\n'
+    'DC: D pauses. Saturn: hold Start for 1.2 seconds to pause.\n', '') == b[1] and sorted(a[2]) == sorted(b[2])
 upstream = types.ModuleType('upstream')
 upstream.__file__ = str(ROOT / 'v-on-patcher.py')
 source_ref = subprocess.check_output(['git', 'show', '7da47156dec7322f0b806a91d2c98a048e73cfa7:v-on-patcher.py'], cwd=ROOT, text=True)

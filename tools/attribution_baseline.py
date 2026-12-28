@@ -35,6 +35,24 @@ def align(reference, current):
     for key, _, _, sites in reference.FEATURES:
         if key == 'padxinput' and not any(off == 0x9520f for off, _, _ in sites):
             sites.append((0x9520f, '185d4900', reference.abs32('JOYCHECKOK')))
+    # C01 changes four linked controller tables/routines. Pin both complete
+    # sets (including relocation records) before re-linking historical images.
+    def controller_digest(module):
+        blobs = [module.BLOBS[n] for n in ('RAPH', 'PADX', 'DEVORDER', 'PAD_PROFILES')]
+        return hashlib.sha256(repr(blobs).encode()).hexdigest()
+    assert controller_digest(reference) == '6212cd8af1077fa0d504c1fdd10fd017d43d1ecc3bb7ea976f0bc2c5c91465c0'
+    assert controller_digest(current) == '2862d97eb39645f324d8cb9f870e9575261c81f978aa84deb420b3c2c899f7fe'
+    for n in ('RAPH', 'PADX', 'DEVORDER', 'PAD_PROFILES'):
+        reference.BLOBS[n] = current.BLOBS[n]
+    for build in (reference.RETAIL, reference.JPRE):
+        assert build.symbols['DEV_MAX'] == 8
+        build.symbols.update(DEV_MAX=10, REFLEX_DC_NAME=('PAD_PROFILES', 'reflex_dc'),
+                             REFLEX_SATURN_NAME=('PAD_PROFILES', 'reflex_saturn'))
+    for key, _, _, sites in reference.FEATURES:
+        if key == 'padxinput':
+            for off, before, after in ((0x42293,'07','08'), (0x1bc126,'07','08'), (0x964c9,'08','09')):
+                i = sites.index((off,before,after))
+                sites[i] = (off,before,'0b' if off == 0x964c9 else '0a')
     def stamp(buf, build=reference.RETAIL):
         at = reference.site('TITLEVER').for_build(build) + len(reference.TITLEVER_CODE) - current.TITLEVER_LEN
         buf[at:at + current.TITLEVER_LEN] = current.title_data()

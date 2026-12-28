@@ -27,8 +27,8 @@ import sys
 # Everything ticked, per build: retail, the Japanese rerelease, the OEM,
 # the Japanese original, and the PowerVR build with what it takes.
 EXPECTED_ALL = {
-    'a464b0ff32d5bab499f265e45658504e': 'ff5f84a71ab7548cf5a40bf1e7c5f90a',
-    'd19320bdc3381a48228990907910a391': '90bc9499830e96c294f4888456d5b440',
+    'a464b0ff32d5bab499f265e45658504e': '83aff515492d0ff2a73cb701184f25ba',
+    'd19320bdc3381a48228990907910a391': 'af226cd0ec1b2165c07827f012c48c63',
     # Previous-release pins: these editions still need pristine-file
     # validation and refreshed hashes after the controller blob regeneration.
     '4c70f780a7f0d98d74be62304fb99021': 'c4cf5d54055c3c906f26182a0e62868d',

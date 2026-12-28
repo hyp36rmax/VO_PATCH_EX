@@ -5508,11 +5508,13 @@ RAPHNET_SITES = frozenset((0x42293, 0x1bc126, 0x4229d, 0x1bc130,
 CUSTOM_DISPATCH_SITES |= RAPHNET_SITES
 for _build in BUILDS.values():
     _custom = _build.md5 in CUSTOM_BUILDS
-    _build.symbols.update(DEV_MAX=8 if _custom else 7,
+    _build.symbols.update(DEV_MAX=10 if _custom else 7,
                           RAPH_DC_DEVICE=7 if _custom else 0xfffffffe,
                           RAPH_SATURN_DEVICE=8 if _custom else 0xfffffffe,
                           NATIVE_POLL=('RAPH', 'poll'), NATIVE_KEYS=('RAPH', 'pollkeys'),
                           TWIN_BLOCK1=('TWIN', 'block1'), TWIN_BLOCK2=('TWIN', 'block2'),
+                          REFLEX_DC_NAME=('PAD_PROFILES', 'reflex_dc'),
+                          REFLEX_SATURN_NAME=('PAD_PROFILES', 'reflex_saturn'),
                           RAPH_DC_NAME=('PAD_PROFILES', 'raphnet_dc'),
                           RAPH_SATURN_NAME=('PAD_PROFILES', 'raphnet_saturn'),
                           RAPH_DISPATCH1=0x442ea4 if _build is RETAIL else 0x442564 if _build is JPRE else 0,
@@ -7356,17 +7358,17 @@ BLOBS = {
     'RAPH': (bytes.fromhex(
         '83f8077313ff24850000000083f8077319ff2485000000006800000000e8fcff'
         'ffff83c404e9fcffffff6800000000e8fcffffff83c404e9fcffffff535689c3'
-        '89d6c70600000000833d5c010000007520686c010000ff150000000085c0742b'
-        '687a01000050ff1500000000a35c010000833d5c01000000741156ff349d0000'
-        '000053ff155c010000eb05b8010000005e5bc3833d58010000040f858c000000'
-        '6031f68b04b50000000083e80783f801776489f0ba60010000e87effffff85c0'
-        '75548b1d600100008b2cb564010000891cb564010000f7d521ebf7c300200000'
+        '89d6c70600000000833d640100000075206874010000ff150000000085c0742b'
+        '688201000050ff1500000000a364010000833d6401000000741156ff349d0000'
+        '000053ff1564010000eb05b8010000005e5bc3833d60010000040f858c000000'
+        '6031f68b04b50000000083e80783f803776489f0ba68010000e87effffff85c0'
+        '75548b1d680100008b2cb56c010000891cb56c010000f7d521ebf7c300200000'
         '74156a006a726800010000ff3500000000ff1500000000f7c30010000074226a'
-        '006a206800010000ff3500000000ff1500000000eb0bc704b564010000000000'
+        '006a206800010000ff3500000000ff1500000000eb0bc704b56c010000000000'
         '004683fe020f8278ffffff61c390909000000000000000000000000000000000'
         '0000000000000000000000000000000000000000000000000000000000000000'
-        '000000000000000000000000766f6e74616e6974612e646c6c00566f6e547769'
-        '6e476574537461746500'
+        '0000000000000000000000000000000000000000766f6e74616e6974612e646c'
+        '6c00566f6e5477696e476574537461746500'
     ), (
         (0x8, 'abs', 'RAPH_DISPATCH1', 0),
         (0x14, 'abs', 'RAPH_DISPATCH2', 0),
@@ -7376,26 +7378,26 @@ BLOBS = {
         (0x2b, 'abs', 'TWIN_BLOCK2', 0),
         (0x30, 'rel', 'TICK', -4),
         (0x38, 'rel', 'EXIT2P', -4),
-        (0x4a, 'abs', '.', 348),
-        (0x52, 'abs', '.', 364),
+        (0x4a, 'abs', '.', 356),
+        (0x52, 'abs', '.', 372),
         (0x58, 'abs', 'LOADLIB', 0),
-        (0x61, 'abs', '.', 378),
+        (0x61, 'abs', '.', 386),
         (0x68, 'abs', 'GETPROC', 0),
-        (0x6d, 'abs', '.', 348),
-        (0x73, 'abs', '.', 348),
+        (0x6d, 'abs', '.', 356),
+        (0x73, 'abs', '.', 356),
         (0x7e, 'abs', 'DEVICES', 0),
-        (0x85, 'abs', '.', 348),
-        (0x95, 'abs', '.', 344),
+        (0x85, 'abs', '.', 356),
+        (0x95, 'abs', '.', 352),
         (0xa6, 'abs', 'DEVICES', 0),
-        (0xb5, 'abs', '.', 352),
-        (0xc4, 'abs', '.', 352),
-        (0xcb, 'abs', '.', 356),
-        (0xd2, 'abs', '.', 356),
+        (0xb5, 'abs', '.', 360),
+        (0xc4, 'abs', '.', 360),
+        (0xcb, 'abs', '.', 364),
+        (0xd2, 'abs', '.', 364),
         (0xed, 'abs', 'HWND', 0),
         (0xf3, 'abs', 'POSTMSG', 0),
         (0x10a, 'abs', 'HWND', 0),
         (0x110, 'abs', 'POSTMSG', 0),
-        (0x119, 'abs', '.', 356),
+        (0x119, 'abs', '.', 364),
         (0x130, 'abs', 'PROFILE_0', 0),
         (0x134, 'abs', 'PROFILE_1', 0),
         (0x138, 'abs', 'PROFILE_2', 0),
@@ -7403,9 +7405,11 @@ BLOBS = {
         (0x140, 'abs', 'PROFILE_4', 0),
         (0x144, 'abs', 'RAPH_DC_NAME', 0),
         (0x148, 'abs', 'RAPH_SATURN_NAME', 0),
-        (0x14c, 'abs', 'PROFILE_5', 0),
-        (0x150, 'abs', 'PROFILE_6', 0),
-        (0x158, 'abs', 'CUSTOM_EDIT_DEVICE', 0),
+        (0x14c, 'abs', 'REFLEX_DC_NAME', 0),
+        (0x150, 'abs', 'REFLEX_SATURN_NAME', 0),
+        (0x154, 'abs', 'PROFILE_5', 0),
+        (0x158, 'abs', 'PROFILE_6', 0),
+        (0x160, 'abs', 'CUSTOM_EDIT_DEVICE', 0),
     ), {
         'dispatch1': 0x0,
         'dispatch2': 0xc,
@@ -7414,12 +7418,12 @@ BLOBS = {
         'poll': 0x3c,
         'pollkeys': 0x93,
         'profiles': 0x130,
-        'enabled': 0x158,
-        'nativefn': 0x15c,
-        'pumpstate': 0x160,
-        'previous': 0x164,
-        'dllname': 0x16c,
-        'procname': 0x17a,
+        'enabled': 0x160,
+        'nativefn': 0x164,
+        'pumpstate': 0x168,
+        'previous': 0x16c,
+        'dllname': 0x174,
+        'procname': 0x182,
     }),
     'TIMER': (bytes.fromhex(
         '6824000000ff1500000000682e00000050ff150000000085c074046a01ffd0e9'
@@ -7470,10 +7474,10 @@ BLOBS = {
         'credits': 0xf8,
     }),
     'PADX': (bytes.fromhex(
-        '681e050000e8df01000083c404e9fcffffff6846050000e8cd01000083c404e9'
-        'fcffffffe806000000ff2500000000609ce88604000083f8010f861001000031'
-        'f683fe020f8305010000833df806000004752d8b04b50000000083f801741383'
-        'f802740e83f804740983f8060f85d700000089f0ba00000000e8f7050000eb0c'
+        '681c050000e8df01000083c404e9fcffffff6844050000e8cd01000083c404e9'
+        'fcffffffe806000000ff2500000000609ce88404000083f8010f861001000031'
+        'f683fe020f8305010000833df406000004752d8b04b50000000083f801741383'
+        'f802740e83f804740983f8060f85d700000089f0ba00000000e8f3050000eb0c'
         '680000000056ff150000000085c00f85b50000000fb71d000000008d14b50000'
         '00000fb72a66891a89d825100300003d10030000754d803d060000001e724480'
         '3d070000001e723b89e825100300003d100300007473833d0000000002746ac7'
@@ -7481,60 +7485,60 @@ BLOBS = {
         'ffeb4631ff83ff02733f8d0cbde10100000fb70189da21c221e839c27428b800'
         '01000085d2750b807903007419b8010100006a000fb651025250ff3500000000'
         'ff150000000047ebbc46e9f2feffff31f6813cb50000000000000000757189f0'
-        'ba00000000e83004000085c075570fb71d000000000fb7ac360406000066899c'
-        '3604060000f7d521ebf7c31000000074156a006a726800010000ff3500000000'
+        'ba00000000e82e04000085c075570fb71d000000000fb7ac360006000066899c'
+        '3600060000f7d521ebf7c31000000074156a006a726800010000ff3500000000'
         'ff1500000000f7c30010000074216a006a206800010000ff3500000000ff1500'
-        '000000eb0a66c784360406000000004683fe020f8278ffffffe8fcffffff9d61'
-        'c310007200001020005589e583ec045356578b5d08c745fc000000008b03813c'
-        '850000000000000000746a813c850000000000000000745d813c850000000000'
-        '000000740ae89202000083f80174728b03ba00000000e8bf01000085c07562c7'
-        '45fc010000000fb70500000000a900100000740b8b5318c60280e8fcffffff0f'
-        'b70500000000a92000000074348b5324c60280eb2cba38070000e8fcffffff85'
-        'c0751ec745fc02000000f7053807000000100000740b8b5318c60280e8fcffff'
-        'ff8b4320ffd0837dfc000f844e02000031f683fe0c0f83bf000000833d000000'
-        '00047512833d00000000087c09833d000000000c7e1b83fe040f849500000083'
-        'fe050f848c00000083fe070f8f89000000837dfc02750ca1380700000fa3f072'
-        '6eeb718b53040fb604722de0000000726383f814735e8d3cc5000000000fb607'
-        '0fb757028b4f0483f800741783f801741d83f802742c0fb6820000000039c877'
-        '2eeb310fbf8200000000f7d8eb070fbf82000000008b0b3b048d000000007f0f'
-        'eb120fb7050000000085c87502eb05e85d00000046e938ffffff837dfc020f84'
-        '7a0100008b03813c850000000000000000751f833d00000000047516833d0000'
-        '0000087c0d833d000000000c0f8e4c01000031f683fe040f83410100000fb705'
-        '000000000fa3f07305e80300000046ebe38b53100fb60c32f7d18b53080fb702'
-        '21c86689028b53140fb60c32f7d18b530c0fb70221c8668902c3833df8060000'
-        '040f846e020000813c8500000000000000000f84820100005389c366833d0000'
-        '0000007505e83b0000000fb683000000003c057318485250ff150000000085c0'
-        '742166c705000000000000eb11fe0500000000750966c705000000000000b801'
-        '0000005bc356575389d366c70500000000050531f631ff8b04bd0000000083f8'
-        '01741383f802740e3d0000000074073d00000000751a83fe04731b5356ff1500'
-        '0000004685c075ee89f08887000000004783ff0272c189da5b5f5ec3a1000000'
-        '0085c075385631f683fe0373258b04b50305000050ff150000000085c0750346'
-        'ebe6680f05000050ff150000000085c07505b801000000a3000000005ec35f5e'
-        '5bc9c36e0500007c0500008a05000058496e7075744765745374617465000000'
+        '000000eb0a66c784360006000000004683fe020f8278ffffffe8fcffffff9d61'
+        'c310007200001020005589e583ec045356578b5d08c745fc000000008b03833d'
+        'f406000004750f8b14850000000083ea0783fa03765d813c8500000000000000'
+        '00740ae89202000083f80174728b03ba00000000e8bf01000085c07562c745fc'
+        '010000000fb70500000000a900100000740b8b5318c60280e8fcffffff0fb705'
+        '00000000a92000000074348b5324c60280eb2cba34070000e8fcffffff85c075'
+        '1ec745fc02000000f7053407000000100000740b8b5318c60280e8fcffffff8b'
+        '4320ffd0837dfc000f844e02000031f683fe0c0f83bf000000833d0000000004'
+        '7512833d00000000087c09833d000000000c7e1b83fe040f849500000083fe05'
+        '0f848c00000083fe070f8f89000000837dfc02750ca1340700000fa3f0726eeb'
+        '718b53040fb604722de0000000726383f814735e8d3cc5000000000fb6070fb7'
+        '57028b4f0483f800741783f801741d83f802742c0fb6820000000039c8772eeb'
+        '310fbf8200000000f7d8eb070fbf82000000008b0b3b048d000000007f0feb12'
+        '0fb7050000000085c87502eb05e85d00000046e938ffffff837dfc020f847a01'
+        '00008b03813c850000000000000000751f833d00000000047516833d00000000'
+        '087c0d833d000000000c0f8e4c01000031f683fe040f83410100000fb7050000'
+        '00000fa3f07305e80300000046ebe38b53100fb60c32f7d18b53080fb70221c8'
+        '6689028b53140fb60c32f7d18b530c0fb70221c8668902c3833df4060000040f'
+        '846c020000813c8500000000000000000f84820100005389c366833d00000000'
+        '007505e83b0000000fb683000000003c057318485250ff150000000085c07421'
+        '66c705000000000000eb11fe0500000000750966c705000000000000b8010000'
+        '005bc356575389d366c70500000000050531f631ff8b04bd0000000083f80174'
+        '1383f802740e3d0000000074073d00000000751a83fe04731b5356ff15000000'
+        '004685c075ee89f08887000000004783ff0272c189da5b5f5ec3a10000000085'
+        'c075385631f683fe0373258b04b50105000050ff150000000085c0750346ebe6'
+        '680d05000050ff150000000085c07505b801000000a3000000005ec35f5e5bc9'
+        'c36c0500007a0500008805000058496e70757447657453746174650000000000'
         '0000000000000000000000000000000000000000000000000000000000000000'
-        '0000000000000100000000000000000000000000000000000000000000000000'
-        '000000000000000000000000000078696e707574315f342e646c6c0078696e70'
-        '7574315f332e646c6c0078696e707574395f315f302e646c6c00833df8060000'
-        '040f84ce000000535689c389d6a10006000085c075296808060000ff15000000'
-        '0085c07410681606000050ff150000000085c07505b801000000a30006000083'
-        'f801741731c985db740d813d00000000000000007501415651ffd05e5bc39090'
-        '0000000000000000766f6e74616e6974612e646c6c0054616e69746147657453'
-        '7461746500833dfc060000007546536808060000ff150000000085c0743089c3'
-        '681407000053ff1500000000a300070000682807000053ff1500000000a30407'
-        '0000680807000053ff1500000000a3fc0600005bc3535689c389d6e8a5ffffff'
-        '833dfc06000000741156ff349d0000000053ff15fc060000eb05b8010000005e'
-        '5bc3833df80600000475226089c389cee870ffffff833d0007000000740e5356'
-        'ff3500000000ff150007000061c3565789c689dfe84cffffff31c0833d040700'
-        '00007411ff34b5000000006a045657ff15040700005f5ec30000000000000000'
-        '0000000000000000566f6e476574537461746500566f6e53656c656374436f6e'
-        '74726f6c6c657200566f6e43617074757265496e7075740000000000'
+        '0000000001000000000000000000000000000000000000000000000000000000'
+        '00000000000000000000000078696e707574315f342e646c6c0078696e707574'
+        '315f332e646c6c0078696e707574395f315f302e646c6c00833df4060000040f'
+        '84cc000000535689c389d6a1fc05000085c075296804060000ff150000000085'
+        'c07410681206000050ff150000000085c07505b801000000a3fc05000083f801'
+        '741731c985db740d813d00000000000000007501415651ffd05e5bc300000000'
+        '00000000766f6e74616e6974612e646c6c0054616e6974614765745374617465'
+        '00833df8060000007546536804060000ff150000000085c0743089c368100700'
+        '0053ff1500000000a3fc060000682407000053ff1500000000a3000700006804'
+        '07000053ff1500000000a3f80600005bc3535689c389d6e8a5ffffff833df806'
+        '000000741156ff349d0000000053ff15f8060000eb05b8010000005e5bc3833d'
+        'f40600000475226089c389cee870ffffff833dfc06000000740e5356ff350000'
+        '0000ff15fc06000061c3565789c689dfe84cffffff31c0833d00070000007411'
+        'ff34b5000000006a045657ff15000700005f5ec3000000000000000000000000'
+        '00000000566f6e476574537461746500566f6e53656c656374436f6e74726f6c'
+        '6c657200566f6e43617074757265496e7075740000000000'
     ), (
-        (0x1, 'abs', '.', 1310),
+        (0x1, 'abs', '.', 1308),
         (0xe, 'rel', 'EXIT1P', -4),
-        (0x13, 'abs', '.', 1350),
+        (0x13, 'abs', '.', 1348),
         (0x20, 'rel', 'EXIT2P', -4),
         (0x2b, 'abs', 'PEEKMSG', 0),
-        (0x4c, 'abs', '.', 1784),
+        (0x4c, 'abs', '.', 1780),
         (0x56, 'abs', 'DEVICES', 0),
         (0x75, 'abs', 'PSTATE', 0),
         (0x81, 'abs', 'PSTATE', 0),
@@ -7555,118 +7559,116 @@ BLOBS = {
         (0x158, 'abs', 'TANITA_DEVICE', 0),
         (0x161, 'abs', 'PSTATE', 0),
         (0x171, 'abs', 'PBTN', 0),
-        (0x179, 'abs', '.', 1540),
-        (0x181, 'abs', '.', 1540),
+        (0x179, 'abs', '.', 1536),
+        (0x181, 'abs', '.', 1536),
         (0x19c, 'abs', 'HWND', 0),
         (0x1a2, 'abs', 'POSTMSG', 0),
         (0x1b9, 'abs', 'HWND', 0),
         (0x1bf, 'abs', 'POSTMSG', 0),
-        (0x1c9, 'abs', '.', 1540),
+        (0x1c9, 'abs', '.', 1536),
         (0x1da, 'rel', 'NATIVE_KEYS', -4),
-        (0x201, 'abs', 'DEVICES', 0),
-        (0x205, 'abs', 'RAPH_DC_DEVICE', 0),
-        (0x20e, 'abs', 'DEVICES', 0),
-        (0x212, 'abs', 'RAPH_SATURN_DEVICE', 0),
-        (0x21b, 'abs', 'DEVICES', 0),
-        (0x21f, 'abs', 'TANITA_DEVICE', 0),
-        (0x232, 'abs', 'STATE', 0),
-        (0x249, 'abs', 'BTN', 0),
-        (0x25b, 'rel', 'CAMSKIP', -4),
-        (0x262, 'abs', 'BTN', 0),
-        (0x276, 'abs', '.', 1848),
-        (0x27b, 'rel', 'NATIVE_POLL', -4),
-        (0x28c, 'abs', '.', 1848),
-        (0x29d, 'rel', 'CAMSKIP', -4),
-        (0x2bd, 'abs', 'MODE', 0),
-        (0x2c6, 'abs', 'SUBMODE', 0),
-        (0x2cf, 'abs', 'SUBMODE', 0),
-        (0x2f8, 'abs', '.', 1848),
-        (0x319, 'abs', 'COND', 0),
-        (0x339, 'abs', 'BTN', 0),
-        (0x346, 'abs', 'BTN', 0),
-        (0x351, 'abs', 'BTN', 0),
-        (0x35a, 'abs', 'DZTHR1', 0),
-        (0x365, 'abs', 'BTN', 0),
-        (0x389, 'abs', 'DEVICES', 0),
-        (0x38d, 'abs', 'CUSTOM_EDIT_DEVICE', 0),
-        (0x395, 'abs', 'MODE', 0),
-        (0x39e, 'abs', 'SUBMODE', 0),
-        (0x3a7, 'abs', 'SUBMODE', 0),
-        (0x3c0, 'abs', 'BTN', 0),
-        (0x3fc, 'abs', '.', 1784),
-        (0x40a, 'abs', 'DEVICES', 0),
-        (0x40e, 'abs', 'TANITA_DEVICE', 0),
-        (0x41e, 'abs', 'PADIDX', 0),
-        (0x42d, 'abs', 'PADIDX', 0),
-        (0x43a, 'abs', 'XIFN', 0),
-        (0x445, 'abs', 'PADIDX', 0),
-        (0x44f, 'abs', 'PADRETRY', 0),
-        (0x458, 'abs', 'PADIDX', 0),
-        (0x46d, 'abs', 'PADIDX', 0),
-        (0x47a, 'abs', 'DEVICES', 0),
-        (0x489, 'abs', 'HORI_DEVICE', 0),
-        (0x490, 'abs', 'CUSTOM_DEVICE', 0),
-        (0x49f, 'abs', 'XIFN', 0),
-        (0x4ac, 'abs', 'PADIDX', 0),
-        (0x4bd, 'abs', 'XIFN', 0),
-        (0x4d0, 'abs', '.', 1283),
-        (0x4d7, 'abs', 'LOADLIB', 0),
-        (0x4e3, 'abs', '.', 1295),
-        (0x4ea, 'abs', 'GETPROC', 0),
-        (0x4f8, 'abs', 'XIFN', 0),
-        (0x503, 'abs', '.', 1390),
-        (0x507, 'abs', '.', 1404),
-        (0x50b, 'abs', '.', 1418),
-        (0x522, 'abs', 'BINDS1', 0),
-        (0x526, 'abs', 'LEV1A', 0),
-        (0x52a, 'abs', 'LEV1B', 0),
-        (0x52e, 'abs', 'MASK1A', 0),
-        (0x532, 'abs', 'MASK1B', 0),
-        (0x536, 'abs', 'ACCEPT1', 0),
-        (0x53a, 'abs', 'SCR1', 0),
-        (0x53e, 'abs', 'KBD1P', 0),
-        (0x542, 'abs', 'CAMERA1', 0),
-        (0x54a, 'abs', 'BINDS2', 0),
-        (0x54e, 'abs', 'LEV2A', 0),
-        (0x552, 'abs', 'LEV2B', 0),
-        (0x556, 'abs', 'MASK2A', 0),
-        (0x55a, 'abs', 'MASK2B', 0),
-        (0x55e, 'abs', 'ACCEPT2', 0),
-        (0x562, 'abs', 'SCR2', 0),
-        (0x566, 'abs', 'KBD2P', 0),
-        (0x56a, 'abs', 'CAMERA2', 0),
-        (0x59c, 'abs', '.', 1784),
-        (0x5ae, 'abs', '.', 1536),
-        (0x5b7, 'abs', '.', 1544),
-        (0x5bd, 'abs', 'LOADLIB', 0),
-        (0x5c6, 'abs', '.', 1558),
-        (0x5cd, 'abs', 'GETPROC', 0),
-        (0x5db, 'abs', '.', 1536),
-        (0x5ec, 'abs', 'DEVICES', 0),
-        (0x5f0, 'abs', 'TANITA_DEVICE', 0),
-        (0x627, 'abs', '.', 1788),
-        (0x630, 'abs', '.', 1544),
-        (0x636, 'abs', 'LOADLIB', 0),
-        (0x641, 'abs', '.', 1812),
-        (0x648, 'abs', 'GETPROC', 0),
-        (0x64d, 'abs', '.', 1792),
-        (0x652, 'abs', '.', 1832),
-        (0x659, 'abs', 'GETPROC', 0),
-        (0x65e, 'abs', '.', 1796),
-        (0x663, 'abs', '.', 1800),
-        (0x66a, 'abs', 'GETPROC', 0),
-        (0x66f, 'abs', '.', 1788),
-        (0x682, 'abs', '.', 1788),
-        (0x68d, 'abs', 'DEVICES', 0),
-        (0x694, 'abs', '.', 1788),
-        (0x6a4, 'abs', '.', 1784),
-        (0x6b7, 'abs', '.', 1792),
-        (0x6c2, 'abs', 'HWND', 0),
-        (0x6c8, 'abs', '.', 1792),
-        (0x6dd, 'abs', '.', 1796),
-        (0x6e7, 'abs', 'DZTHR1', 0),
-        (0x6f1, 'abs', '.', 1796),
-        (0x6f8, 'abs', 'CUSTOM_EDIT_DEVICE', 0),
+        (0x200, 'abs', '.', 1780),
+        (0x20a, 'abs', 'DEVICES', 0),
+        (0x219, 'abs', 'DEVICES', 0),
+        (0x21d, 'abs', 'TANITA_DEVICE', 0),
+        (0x230, 'abs', 'STATE', 0),
+        (0x247, 'abs', 'BTN', 0),
+        (0x259, 'rel', 'CAMSKIP', -4),
+        (0x260, 'abs', 'BTN', 0),
+        (0x274, 'abs', '.', 1844),
+        (0x279, 'rel', 'NATIVE_POLL', -4),
+        (0x28a, 'abs', '.', 1844),
+        (0x29b, 'rel', 'CAMSKIP', -4),
+        (0x2bb, 'abs', 'MODE', 0),
+        (0x2c4, 'abs', 'SUBMODE', 0),
+        (0x2cd, 'abs', 'SUBMODE', 0),
+        (0x2f6, 'abs', '.', 1844),
+        (0x317, 'abs', 'COND', 0),
+        (0x337, 'abs', 'BTN', 0),
+        (0x344, 'abs', 'BTN', 0),
+        (0x34f, 'abs', 'BTN', 0),
+        (0x358, 'abs', 'DZTHR1', 0),
+        (0x363, 'abs', 'BTN', 0),
+        (0x387, 'abs', 'DEVICES', 0),
+        (0x38b, 'abs', 'CUSTOM_EDIT_DEVICE', 0),
+        (0x393, 'abs', 'MODE', 0),
+        (0x39c, 'abs', 'SUBMODE', 0),
+        (0x3a5, 'abs', 'SUBMODE', 0),
+        (0x3be, 'abs', 'BTN', 0),
+        (0x3fa, 'abs', '.', 1780),
+        (0x408, 'abs', 'DEVICES', 0),
+        (0x40c, 'abs', 'TANITA_DEVICE', 0),
+        (0x41c, 'abs', 'PADIDX', 0),
+        (0x42b, 'abs', 'PADIDX', 0),
+        (0x438, 'abs', 'XIFN', 0),
+        (0x443, 'abs', 'PADIDX', 0),
+        (0x44d, 'abs', 'PADRETRY', 0),
+        (0x456, 'abs', 'PADIDX', 0),
+        (0x46b, 'abs', 'PADIDX', 0),
+        (0x478, 'abs', 'DEVICES', 0),
+        (0x487, 'abs', 'HORI_DEVICE', 0),
+        (0x48e, 'abs', 'CUSTOM_DEVICE', 0),
+        (0x49d, 'abs', 'XIFN', 0),
+        (0x4aa, 'abs', 'PADIDX', 0),
+        (0x4bb, 'abs', 'XIFN', 0),
+        (0x4ce, 'abs', '.', 1281),
+        (0x4d5, 'abs', 'LOADLIB', 0),
+        (0x4e1, 'abs', '.', 1293),
+        (0x4e8, 'abs', 'GETPROC', 0),
+        (0x4f6, 'abs', 'XIFN', 0),
+        (0x501, 'abs', '.', 1388),
+        (0x505, 'abs', '.', 1402),
+        (0x509, 'abs', '.', 1416),
+        (0x520, 'abs', 'BINDS1', 0),
+        (0x524, 'abs', 'LEV1A', 0),
+        (0x528, 'abs', 'LEV1B', 0),
+        (0x52c, 'abs', 'MASK1A', 0),
+        (0x530, 'abs', 'MASK1B', 0),
+        (0x534, 'abs', 'ACCEPT1', 0),
+        (0x538, 'abs', 'SCR1', 0),
+        (0x53c, 'abs', 'KBD1P', 0),
+        (0x540, 'abs', 'CAMERA1', 0),
+        (0x548, 'abs', 'BINDS2', 0),
+        (0x54c, 'abs', 'LEV2A', 0),
+        (0x550, 'abs', 'LEV2B', 0),
+        (0x554, 'abs', 'MASK2A', 0),
+        (0x558, 'abs', 'MASK2B', 0),
+        (0x55c, 'abs', 'ACCEPT2', 0),
+        (0x560, 'abs', 'SCR2', 0),
+        (0x564, 'abs', 'KBD2P', 0),
+        (0x568, 'abs', 'CAMERA2', 0),
+        (0x59a, 'abs', '.', 1780),
+        (0x5ac, 'abs', '.', 1532),
+        (0x5b5, 'abs', '.', 1540),
+        (0x5bb, 'abs', 'LOADLIB', 0),
+        (0x5c4, 'abs', '.', 1554),
+        (0x5cb, 'abs', 'GETPROC', 0),
+        (0x5d9, 'abs', '.', 1532),
+        (0x5ea, 'abs', 'DEVICES', 0),
+        (0x5ee, 'abs', 'TANITA_DEVICE', 0),
+        (0x623, 'abs', '.', 1784),
+        (0x62c, 'abs', '.', 1540),
+        (0x632, 'abs', 'LOADLIB', 0),
+        (0x63d, 'abs', '.', 1808),
+        (0x644, 'abs', 'GETPROC', 0),
+        (0x649, 'abs', '.', 1788),
+        (0x64e, 'abs', '.', 1828),
+        (0x655, 'abs', 'GETPROC', 0),
+        (0x65a, 'abs', '.', 1792),
+        (0x65f, 'abs', '.', 1796),
+        (0x666, 'abs', 'GETPROC', 0),
+        (0x66b, 'abs', '.', 1784),
+        (0x67e, 'abs', '.', 1784),
+        (0x689, 'abs', 'DEVICES', 0),
+        (0x690, 'abs', '.', 1784),
+        (0x6a0, 'abs', '.', 1780),
+        (0x6b3, 'abs', '.', 1788),
+        (0x6be, 'abs', 'HWND', 0),
+        (0x6c4, 'abs', '.', 1788),
+        (0x6d9, 'abs', '.', 1792),
+        (0x6e3, 'abs', 'DZTHR1', 0),
+        (0x6ed, 'abs', '.', 1792),
+        (0x6f4, 'abs', 'CUSTOM_EDIT_DEVICE', 0),
     ), {
         'entry1p': 0x0,
         'entry2p': 0x12,
@@ -7675,34 +7677,34 @@ BLOBS = {
         'keytab': 0x1e1,
         'keytab_end': 0x1e9,
         'tick': 0x1e9,
-        'apply': 0x3d1,
-        'padpoll': 0x3fa,
-        'resolve': 0x4bc,
-        'epilogue': 0x4fe,
-        'dlltab': 0x503,
-        'procname': 0x50f,
-        'block1': 0x51e,
-        'block2': 0x546,
-        'dll14': 0x56e,
-        'dll13': 0x57c,
-        'dll910': 0x58a,
-        'tanitapoll': 0x59a,
-        'tanitafn': 0x600,
-        'tanitaprev': 0x604,
-        'tanitadll': 0x608,
-        'tanitaname': 0x616,
-        'ownedresolve': 0x625,
-        'ownedpoll': 0x675,
-        'selectcontroller': 0x6a2,
-        'captureinput': 0x6ce,
-        'ownership_enabled': 0x6f8,
-        'ownedfn': 0x6fc,
-        'selectfn': 0x700,
-        'capturefn': 0x704,
-        'ownedname': 0x708,
-        'selectname': 0x714,
-        'capturename': 0x728,
-        'nativestate': 0x738,
+        'apply': 0x3cf,
+        'padpoll': 0x3f8,
+        'resolve': 0x4ba,
+        'epilogue': 0x4fc,
+        'dlltab': 0x501,
+        'procname': 0x50d,
+        'block1': 0x51c,
+        'block2': 0x544,
+        'dll14': 0x56c,
+        'dll13': 0x57a,
+        'dll910': 0x588,
+        'tanitapoll': 0x598,
+        'tanitafn': 0x5fc,
+        'tanitaprev': 0x600,
+        'tanitadll': 0x604,
+        'tanitaname': 0x612,
+        'ownedresolve': 0x621,
+        'ownedpoll': 0x671,
+        'selectcontroller': 0x69e,
+        'captureinput': 0x6ca,
+        'ownership_enabled': 0x6f4,
+        'ownedfn': 0x6f8,
+        'selectfn': 0x6fc,
+        'capturefn': 0x700,
+        'ownedname': 0x704,
+        'selectname': 0x710,
+        'capturename': 0x724,
+        'nativestate': 0x734,
     }),
     'LEVERS': (bytes.fromhex(
         '837dfc0074288b53088b4b0cf60280750df601407508800a708009b0eb10f602'
@@ -8190,24 +8192,24 @@ BLOBS = {
         'iniall': 0x0,
     }),
     'DEVORDER': (bytes.fromhex(
-        '0800010702030405060102040506070803000300010204050607010203000405'
-        '06078b80000000003d0000000077070fb68000000000c38b45f43d0000000077'
-        '070fb680000000008b4decc3'
+        '0a0001090203040506070801020405060708090a030003000102040506070102'
+        '0300040506078b80000000003d0000000077070fb68000000000c38b45f43d00'
+        '00000077070fb680000000008b4decc3'
     ), (
-        (0x24, 'abs', 'BLOCKS', 0),
-        (0x29, 'abs', 'DEV_MAX', 0),
-        (0x32, 'abs', 'DEV_POS', 0),
-        (0x39, 'abs8', 'DEVSEL', 0),
-        (0x3b, 'abs', 'DEV_MAX', 0),
-        (0x44, 'abs', 'DEV_NUM', 0),
-        (0x4a, 'abs8', 'DEVNUM', 0),
+        (0x28, 'abs', 'BLOCKS', 0),
+        (0x2d, 'abs', 'DEV_MAX', 0),
+        (0x36, 'abs', 'DEV_POS', 0),
+        (0x3d, 'abs8', 'DEVSEL', 0),
+        (0x3f, 'abs', 'DEV_MAX', 0),
+        (0x48, 'abs', 'DEV_NUM', 0),
+        (0x4e, 'abs8', 'DEVNUM', 0),
     ), {
         'posof': 0x0,
-        'devof': 0x9,
-        'legacypos': 0x12,
-        'legacydev': 0x1a,
-        'posshim': 0x22,
-        'devshim': 0x37,
+        'devof': 0xb,
+        'legacypos': 0x16,
+        'legacydev': 0x1e,
+        'posshim': 0x26,
+        'devshim': 0x3b,
     }),
     'F11PAUSE': (bytes.fromhex(
         '6a00e8fcffffff83c4046a006800000000ff750868e7e7e7e76a00ff15000000'
@@ -19260,7 +19262,9 @@ BLOBS = {
         '69636b202854616e69746129005477696e2d537469636b2028484f5249204558'
         '29004b6579626f617264202853696d706c6529004b6579626f61726420285265'
         '616c29005477696e2d537469636b2028526170686e657420444329005477696e'
-        '2d537469636b2028526170686e65742053617475726e2900'
+        '2d537469636b2028526170686e65742053617475726e29005477696e2d537469'
+        '636b20285265666c657820444329005477696e2d537469636b20285265666c65'
+        '782053617475726e2900'
     ), (
     ), {
         'gamepad': 0x0,
@@ -19272,6 +19276,8 @@ BLOBS = {
         'real': 0x74,
         'raphnet_dc': 0x84,
         'raphnet_saturn': 0x9c,
+        'reflex_dc': 0xb8,
+        'reflex_saturn': 0xcf,
     }),
     'EXTRAS_DATA': (bytes.fromhex(
         '5553455233322e444c4c004469616c6f67426f78496e64697265637450617261'
@@ -21024,7 +21030,7 @@ FEATURES = [
      'Gamepad (XInput)\ttwelve named actions, bind them yourself\n'
      'Twin-stick (XInput)\tthe arcade levers, nothing to bind\n'
      'Twin-Stick (Custom)\tremap twelve gameplay inputs (retail/JPRE)\n'
-     'Dedicated Twin-Sticks\tTanita, HORI EX, Raphnet DC/Saturn (retail/JPRE)\n'
+     'Dedicated Twin-Sticks\tTanita, HORI EX, Raphnet DC/Saturn, Reflex Adapt DC/Saturn (retail/JPRE)\n'
      'Keyboard (Simple)\tevery action on a bindable key\n'
      'Keyboard (Real)\tthe two-lever keyboard scheme\n'
      '\n'
@@ -21035,6 +21041,8 @@ FEATURES = [
      'OEM/Japanese original: connected pads are assigned in order,\n1P first. Profiles and bindings are saved; retail/JPRE ownership\nis selected again each game session.\n'
      '\nXInput: A accepts, Back is camera, Start pauses; D-pad navigates.\nA or Back skips round results; A skips the intro. Prompts name\nthe button rather than a key.\n'
      'Tanita: Cross accepts, Share is camera, Options pauses; POV\nnavigates menus.\n'
+     'Reflex Adapt (XInput): choose DC or Saturn manually. Tap Start to accept.\n'
+     'DC: D pauses. Saturn: hold Start for 1.2 seconds to pause.\n'
      'Raphnet: Start selects the controller, then accepts/skips intro.\nDC has a separate Pause button; Saturn has no Pause mapping.\n'
      '\n'
      'Stick deadzone\tEach player has one, 40% to start, set in the F11\n'
@@ -21113,15 +21121,15 @@ FEATURES = [
          (0x001bc13f, 'edcc5b00', abs32(('TWIN', 'stub2p'))),
          (0x000422b0, '6b2e4400', abs32('SIMPLESTUB1')),
          (0x001bc143, 'fecc5b00', abs32('SIMPLESTUB2')),
-         # Native semantic profiles 7/8: extend the guarded dispatch without
+         # Native semantic profiles 7 through 10: extend the guarded dispatch without
          # writing beyond the game's original eight-entry tables.
-         (0x00042293, '07', '08'),
-         (0x001bc126, '07', '08'),
+         (0x00042293, '07', '0a'),
+         (0x001bc126, '07', '0a'),
          (0x0004229d, 'ff2485a42e4400', jump(0x0004229d, ('RAPH', 'dispatch1'), 2)),
          (0x001bc130, 'ff248537cd5b00', jump(0x001bc130, ('RAPH', 'dispatch2'), 2)),
          # F7 has a fixed eight-pointer allocation. Relocate both readers,
          # raise its loop limit, and group Twin-Stick profiles before keyboards.
-         (0x000964c9, '08', '09'),
+         (0x000964c9, '08', '0b'),
          (0x000964d6, '18d46600', abs32(('RAPH', 'profiles'))),
          (0x000964ec, '18d46600', abs32(('RAPH', 'profiles'))),
          (0x00096745, '06734900', abs32('SPENDNONE')),
@@ -22871,14 +22879,15 @@ def rip_in_background(source, gamedir, progress, done):
 
 # --- Tanita hashes: written by input/build.py, do not edit ---
 # Source: input/tanita.c, compiled by input/build.py.
-TANITA_SRC_SHA = '28c71d84b6b0ef651129db6af08e915eb10618dd762e30c1d83dd05380c10e84'
+TANITA_SRC_SHA = 'a08448dc013079d3bb62eee7438daa7e1a21e4f15dfeb22c272be59540effe90'
 # sha256 of input/vontanita.dll, so the patcher can tell its own build
 # from an older one already installed.
-TANITA_DLL_SHA = '41c1c259f38a6de4dec897a1e3b8dbabd549aa41353fcba6e5f0bec9741c976e'
+TANITA_DLL_SHA = 'eb6dc342e8898b00f5a61192178f6a7094e5a08ac73572069f576b9cc9238106'
 # --- end Tanita hashes ---
 
 
 TANITA_PREVIOUS_DLL_SHAS = frozenset((
+    '41c1c259f38a6de4dec897a1e3b8dbabd549aa41353fcba6e5f0bec9741c976e',
     'c55bb22eade404bdc9f9f3b1612b91f9682c7f1325ac5858c7026a037fa57899',
     'e22900c3accf5309ccabf47c0fdd6b86d9e27cb38cf1443344c1d8810c22c902',
     'f1a623d9e2192131d32921f5c8d3334411ba8ed4c53eab8320abf48dcb04c1c0',

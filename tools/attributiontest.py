@@ -11,7 +11,7 @@ old=types.ModuleType('attribution_baseline');old.__file__=str(ROOT/'v-on-patcher
 exec(compile(baseline,old.__file__,'exec'),old.__dict__)
 assert v.CREDITS==old.CREDITS and v.credit_tiles()==(old.CREDIT_NEW_TILES, old.CREDIT_CELLS)
 assert v.LABEL==old.LABEL and v.REPO_URL==old.REPO_URL and v.LOGO_CREDIT==old.LOGO_CREDIT
-assert {k for k in old.BLOBS if v.BLOBS[k]!=old.BLOBS[k]}=={'TITLEVER','DEBUGBOX','BOSSES'}
+assert {k for k in old.BLOBS if v.BLOBS[k]!=old.BLOBS[k]}=={'TITLEVER','DEBUGBOX','BOSSES','RAPH','PADX','DEVORDER','PAD_PROFILES'}
 assert set(v.BLOBS)-set(old.BLOBS)=={'PVRWIDE','PVRHOLD','PVRBOSS','F5_PVR'}
 assert 'Unified Overlay Menu Expansion: not included.' in v.EX_ATTRIBUTION
 for edition in (v.RETAIL,v.JPRE):

@@ -10,11 +10,14 @@
 #include <stdio.h>
 #include "controller_logic.h"
 #include "twinstick_state.h"
+#include "reflex_map.h"
+static ReflexStart reflex[2];
 DWORD WINAPI RaphnetGetState(DWORD index, DWORD family, VonTwinState *state);
 DWORD WINAPI TanitaGetState(DWORD index, XINPUT_STATE *state);
 static VonOwner owners[2] = {{-1,0},{-1,0}};
 static int owner_kind[2], suppress_start[2], busy;
 static DWORD (WINAPI *get_state)(DWORD, XINPUT_STATE *);
+static DWORD (WINAPI *guide_state)(DWORD, XINPUT_STATE *);
 static int resolved;
 
 static DWORD raw_state(int source, XINPUT_STATE *state) {
@@ -27,7 +30,10 @@ static DWORD raw_state(int source, XINPUT_STATE *state) {
         resolved=1;
         for (i=0;i<3 && !get_state;++i) {
             HMODULE module=LoadLibraryA(names[i]);
-            if (module) get_state=(void *)GetProcAddress(module,"XInputGetState");
+            if (module) {
+                get_state=(void *)GetProcAddress(module,"XInputGetState");
+                if (get_state) guide_state=(void *)GetProcAddress(module,MAKEINTRESOURCEA(100));
+            }
         }
     }
     return get_state ? get_state(source,state) : ERROR_DEVICE_NOT_CONNECTED;
@@ -124,6 +130,7 @@ static INT_PTR CALLBACK procedure(HWND window, UINT msg, WPARAM wp, LPARAM lp) {
         if (candidate>=0) {
             if (von_claim(owners,p->player,candidate)) {
                 owner_kind[p->player]=p->kind;
+                memset(reflex,0,sizeof(reflex));
                 suppress_start[0]=suppress_start[1]=1;
                 EndDialog(window,1);
             } else label(window,"That controller belongs to the other player.\nPress Start / Options on another controller, or cancel.");
@@ -151,6 +158,7 @@ __declspec(dllexport) int WINAPI VonSelectController(HWND parent, DWORD player, 
         owners[player].source=-1; owners[player].attempted=0; owner_kind[player]=0;
         return 1;
     }
+    reflex[player]=(ReflexStart){0};
     p.player=player; p.kind=(int)kind;
     owners[player].attempted=1;
     /* Cancel retains an existing claim only when its device family matches. */
@@ -174,6 +182,24 @@ __declspec(dllexport) DWORD WINAPI VonTwinGetState(DWORD player, DWORD kind, Von
     DWORD result;
     if (!state) return ERROR_BAD_ARGUMENTS;
     state->controls=0;
+    if (kind==REFLEX_DC || kind==REFLEX_SATURN) {
+        XINPUT_STATE raw;
+        if (!ensure_owner(player,kind)) return ERROR_DEVICE_NOT_CONNECTED;
+        /* Optional XInputGetStateEx exposes Guide for DC Start cancellation. */
+        if (kind!=REFLEX_DC || !guide_state || guide_state(owners[player].source,&raw))
+            result=raw_state(owners[player].source,&raw);
+        else result=ERROR_SUCCESS;
+        if (result) {
+            owners[player].source=-1;
+            reflex[player]=(ReflexStart){0};
+            return result;
+        }
+        if (suppress_start[player] && (raw.Gamepad.wButtons & XINPUT_GAMEPAD_START)) return 0;
+        suppress_start[player]=0;
+        state->controls=reflex_controls(&reflex[player],kind,raw.Gamepad.wButtons,
+            raw.Gamepad.bLeftTrigger,raw.Gamepad.bRightTrigger,GetTickCount());
+        return 0;
+    }
     if ((kind!=7 && kind!=8) || !ensure_owner(player,kind)) return ERROR_DEVICE_NOT_CONNECTED;
     result=native_state(owners[player].source,state);
     if (result) { owners[player].source=-1; state->controls=0; }
@@ -187,7 +213,7 @@ __declspec(dllexport) DWORD WINAPI VonGetState(DWORD player, DWORD kind, XINPUT_
     DWORD result;
     if (!state) return ERROR_BAD_ARGUMENTS;
     ZeroMemory(state,sizeof(*state));
-    if (kind==7 || kind==8 || !ensure_owner(player,kind)) return ERROR_DEVICE_NOT_CONNECTED;
+    if ((kind>=7 && kind<=10) || !ensure_owner(player,kind)) return ERROR_DEVICE_NOT_CONNECTED;
     result=raw_state(owners[player].source,state);
     if (result) { owners[player].source=-1; ZeroMemory(state,sizeof(*state)); }
     else if (suppress_start[player]) {
@@ -199,7 +225,7 @@ __declspec(dllexport) DWORD WINAPI VonGetState(DWORD player, DWORD kind, XINPUT_
 }
 __declspec(dllexport) int WINAPI VonCaptureInput(HWND parent, DWORD player, DWORD kind, int threshold) {
     Prompt p={0};
-    if (player>1 || busy || kind==7 || kind==8) return 0;
+    if (player>1 || busy || (kind>=7 && kind<=10)) return 0;
     if (!von_owned_source(owners,player,kind) &&
         !VonSelectController(parent,player,kind)) return 0;
     p.player=player; p.kind=(int)kind; p.capture=1; p.threshold=threshold;

@@ -32,6 +32,12 @@ def main():
         vp.install_tanita(folder)
         dest = Path(folder) / 'vontanita.dll'
         assert dest.read_bytes() == blob
+        # Upgrade the previous Experience helper without trusting a foreign DLL.
+        previous = subprocess.check_output(
+            ['git', 'show', '9562bb8ccf5ddf22ab4034d855cfa3a3c81f25b6:input/vontanita.dll'], cwd=ROOT)
+        dest.write_bytes(previous)
+        vp.install_tanita(folder)
+        assert dest.read_bytes() == blob
         previous = b'previous verified helper fixture'
         old_allowlist = vp.TANITA_PREVIOUS_DLL_SHAS
         vp.TANITA_PREVIOUS_DLL_SHAS = frozenset((hashlib.sha256(previous).hexdigest(),))

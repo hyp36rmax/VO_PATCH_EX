@@ -82,11 +82,13 @@ def main(path, width=2560, vp=vp):
     for offset, value in old._ui_words(1920, 1080).items():
         assert vp._ui_words(1920, 1080)[offset] == value
     assert old.BLOBS == {k:v for k,v in vp.BLOBS.items() if k not in ('BOSSES', 'PVRWIDE', 'PVRBOSS', 'PVRHOLD', 'F5_PVR')}, 'controller/shared annex blobs changed'
-    assert old.TANITA_DLL_SHA == vp.TANITA_DLL_SHA
-    assert old.TANITA_SRC_SHA == vp.TANITA_SRC_SHA
+    assert old.TANITA_DLL_SHA == '41c1c259f38a6de4dec897a1e3b8dbabd549aa41353fcba6e5f0bec9741c976e'
+    assert vp.TANITA_DLL_SHA == 'eb6dc342e8898b00f5a61192178f6a7094e5a08ac73572069f576b9cc9238106'
+    assert old.TANITA_SRC_SHA == '28c71d84b6b0ef651129db6af08e915eb10618dd762e30c1d83dd05380c10e84'
+    assert vp.TANITA_SRC_SHA == 'a08448dc013079d3bb62eee7438daa7e1a21e4f15dfeb22c272be59540effe90'
     keys = set(vp.by_key(build)) - {'hires', 'bosses', 'bossunlock'}
     assert selftest.apply(old, original, keys, old.BUILDS[build.md5]) == selftest.apply(vp, original, keys, build), 'non-display generated image changed'
-    print(build.short, 'CE.2: 1920 values (26 UI hooks move +8), words, blobs, helper pins and non-display image identical')
+    print(build.short, 'CE.2: 1920 values (26 UI hooks move +8), words, C01 helper pins verified and aligned non-display image identical')
 
     for w, h in [(3440, 1440), (3840, 1080), (5120, 1440), (2560, 720), (2559, 1080)]:
         if width == 3840 and (w,h) == (3840,1080):
