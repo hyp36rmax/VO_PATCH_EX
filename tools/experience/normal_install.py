@@ -69,9 +69,36 @@ def bind(cls,scope,package):
                 except OSError:break
                 p=p.parent
         return logs
+    # These editions have upstream patch maps but no Experience runtime
+    # recipes. Never infer eligibility from a missing or damaged catalog.
+    upstream_editions = (scope['OEM'], scope['JP'], scope['PVR'])
+
+    for edition in upstream_editions:
+        edition.note = ((edition.note or '') + ' Upstream options only. Standard XInput and keyboard '
+                        'profiles are available. Expanded Twin-Sticks and F5 Display are unavailable.').strip()
+
+    def upstream_apply(self, wanted):
+        exe = Path(self.exe_path)
+        build = self.build
+        try:
+            raw = exe.read_bytes()
+            if len(raw) != build.size or hashlib.md5(raw).hexdigest() != build.md5:
+                return False, ['Verified original required. Use Restore Original first.']
+            backup = exe.with_name(exe.name + '.bak')
+            if backup.exists() and backup.read_bytes() != raw:
+                return False, ['Existing executable backup differs from this edition. No changes applied.']
+        except OSError as exc:
+            return False, ['Cannot verify original and backup: ' + str(exc)]
+        ok, logs = original_apply(self, wanted)
+        if ok:
+            logs.append(build.name + ': upstream patch options only. Controller Expansion and Display Expansion are unavailable for this edition.')
+        return ok, logs
+
     def apply(self,wanted):
         root=Path(self.exe_path).resolve().parent
         if (root/JOURNAL).exists():return False,['Experience: use Restore Original before applying again.']
+        if self.build in upstream_editions:
+            return upstream_apply(self, wanted)
         before={};journal=root/JOURNAL
         try:
             raw=Path(self.exe_path).read_bytes();mask=mask_for(wanted);r=recipe(self.build.short,mask)
@@ -143,6 +170,13 @@ def bind(cls,scope,package):
     def restore(self):
         root=Path(self.exe_path).resolve().parent
         journal=root/JOURNAL
+        if self.build in upstream_editions:
+            if journal.exists():
+                return ['Restore stopped. This folder contains a separate Experience installation.']
+            backup = self.exe_path + '.bak'
+            if scope['backup_is_original'](backup) is not self.build:
+                return ['Restore stopped. A matching original executable backup is required.']
+            return original_restore(self)
         try:
             if journal.exists():
                 manifest=json.loads((journal/'ownership.json').read_text())
