@@ -9,6 +9,45 @@ __declspec(dllexport) unsigned WINAPI VonDiagnosticsLevel(void){return (unsigned
 #define PRIMARY 101
 #define SECONDARY 102
 #define ASPECT 103
+#define IDENTIFY 107
+#define SWAP_OUTPUTS 108
+#define IDENTIFY_TIMER 109
+static HWND markers[VO_MAX_MONITORS];
+static VoMonitor snapshot[VO_MAX_MONITORS];
+static unsigned snapshot_count;
+
+static void hide_numbers(HWND h){
+ KillTimer(h,IDENTIFY_TIMER);
+ for(unsigned i=0;i<VO_MAX_MONITORS;i++){
+  if(markers[i])DestroyWindow(markers[i]);
+  markers[i]=NULL;
+ }
+}
+static int check_inventory(HWND h){
+ if(discover()&&vo_inventory_matches(snapshot,snapshot_count,monitors,count))return 1;
+ hide_numbers(h);
+ MessageBoxW(h,L"Displays changed or could not be checked. Reopen Display Settings. No changes were saved.",L"Display Settings",MB_OK|MB_ICONINFORMATION);
+ EndDialog(h,0);
+ return 0;
+}
+static void identify(HWND h){
+ hide_numbers(h);
+ if(!check_inventory(h))return;
+ for(unsigned i=0;i<count;i++){
+  if(!monitors[i].available)continue;
+  VoRect r=monitors[i].desktop;
+  WCHAR label[32];swprintf(label,32,L"Display %u",i+1);
+  markers[i]=CreateWindowExW(WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE|WS_EX_TOPMOST,
+      L"STATIC",label,WS_POPUP|WS_BORDER|SS_CENTER|SS_CENTERIMAGE,
+      r.x+(r.w-180)/2,r.y+(r.h-64)/2,180,64,h,NULL,GetModuleHandleW(NULL),NULL);
+  if(!markers[i])goto failed;
+  ShowWindow(markers[i],SW_SHOWNOACTIVATE);
+ }
+ if(SetTimer(h,IDENTIFY_TIMER,3000,NULL))return;
+failed:
+ hide_numbers(h);
+ MessageBoxW(h,L"Could not show display numbers.",L"Display Settings",MB_OK|MB_ICONWARNING);
+}
 static VoPreference saved,pending;
 static unsigned dirty;
 static int busy;
@@ -102,19 +141,35 @@ static void add(HWND owner,int id,LPCWSTR value){SendDlgItemMessageW(owner,id,CB
 static void state(HWND h){
  int shown=(int)SendDlgItemMessageW(h,MODE,CB_GETCURSEL,0,0);
  int single=shown==VO_SINGLE;
+ VoPreference preview=pending;
+ ShowWindow(GetDlgItem(h,SWAP_OUTPUTS),single?SW_HIDE:SW_SHOW);
+ EnableWindow(GetDlgItem(h,SWAP_OUTPUTS),!single&&vo_swap_pending(monitors,count,&preview));
+ VoSelection plan;
+ int resolved=vo_select(monitors,count,&pending,31,&plan);
+ SetDlgItemTextW(h,106,!resolved?L"No usable display found. Check Windows display settings.":
+     pending.mode!=VO_SINGLE&&plan.mode==VO_SINGLE?
+     L"Single Display fallback. Reconnect or extend the displays, or choose two separate screens. Saved assignments are retained until changed.":
+     (plan.reasons&(1u<<VO_MODE_MISSING_PRIMARY))?
+     L"Saved display unavailable. The current primary display will be used temporarily.":
+     L"Settings apply on next launch. The running game is unchanged.");
  ShowWindow(GetDlgItem(h,SECONDARY),single?SW_HIDE:SW_SHOW);ShowWindow(secondary_label,single?SW_HIDE:SW_SHOW);
  EnableWindow(GetDlgItem(h,SECONDARY),!single);EnableWindow(GetDlgItem(h,ASPECT),shown!=VO_VERSUS);
  SetDlgItemTextW(h,105,shown==VO_VERSUS?L"Versus uses the two-player layout. Restart required for display changes.":L"Restart required for display changes.");
 }
 static void select_monitor(HWND h,int id,const char *identity){
  int found=vo_find(monitors,count,identity);
- for(unsigned i=0;i<count;i++)add(h,id,names[i]);
- if(found<0){add(h,id,identity[0]?L"Saved display unavailable (preference retained)":L"Automatic (current primary display)");found=(int)count;}
+ SendDlgItemMessageW(h,id,CB_RESETCONTENT,0,0);
+ for(unsigned i=0;i<count;i++){
+  WCHAR label[300];swprintf(label,300,L"%u. %ls%ls",i+1,names[i],monitors[i].available?L"":L" (unavailable)");
+  add(h,id,label);
+ }
+ if(found<0){add(h,id,identity[0]?L"Saved display unavailable (preference retained)":id==PRIMARY?L"Automatic (current primary display)":L"Choose a secondary display");found=(int)count;}
  SendDlgItemMessageW(h,id,CB_SETCURSEL,found,0);
 }
 static INT_PTR CALLBACK procedure(HWND h,UINT msg,WPARAM wp,LPARAM lp){
  (void)lp;
  if(msg==WM_INITDIALOG){
+  snapshot_count=count;memcpy(snapshot,monitors,count*sizeof *monitors);
   font=(HFONT)GetStockObject(DEFAULT_GUI_FONT);
   const WCHAR *labels[]={L"Display Mode",L"Primary Display",L"Secondary Display",L"Game Aspect Ratio"};
   for(int i=0;i<4;i++){
@@ -126,27 +181,53 @@ static INT_PTR CALLBACK procedure(HWND h,UINT msg,WPARAM wp,LPARAM lp){
   select_monitor(h,PRIMARY,pending.primary);select_monitor(h,SECONDARY,pending.secondary);
   const WCHAR *aspects[]={L"4:3",L"16:9",L"21:9",L"32:9"};for(int i=0;i<4;i++)add(h,ASPECT,aspects[i]);
   SendDlgItemMessageW(h,ASPECT,CB_SETCURSEL,pending.aspect>=0&&pending.aspect<=3?pending.aspect:1,0);
-  control(h,L"STATIC",L"Restart required for display changes.",0,105,10,153,250,24);
-  control(h,L"STATIC",count<2&&saved.mode!=VO_SINGLE?L"One display is available. Saved dual preference is retained until changed.":L"Settings apply on next launch; the running game is unchanged.",0,106,10,179,250,24);
+  control(h,L"STATIC",L"Restart required for display changes.",0,105,10,151,250,23);
+  control(h,L"STATIC",L"",0,106,10,175,250,31);
+  control(h,L"BUTTON",L"&Identify",WS_TABSTOP,IDENTIFY,10,210,55,14);
+  control(h,L"BUTTON",L"&Swap",WS_TABSTOP,SWAP_OUTPUTS,70,210,55,14);
   control(h,L"BUTTON",L"OK",WS_TABSTOP|BS_DEFPUSHBUTTON,IDOK,145,210,50,14);
   control(h,L"BUTTON",L"Cancel",WS_TABSTOP,IDCANCEL,205,210,50,14);
   state(h);event(1,0);return TRUE;
  }
+ if(msg==WM_DESTROY){hide_numbers(h);return FALSE;}
+ if(msg==WM_TIMER&&wp==IDENTIFY_TIMER){hide_numbers(h);return TRUE;}
  if(msg==WM_CLOSE||(msg==WM_COMMAND&&LOWORD(wp)==IDCANCEL)){event(5,0);EndDialog(h,0);return TRUE;}
- if(msg==WM_DISPLAYCHANGE){event(3,1);MessageBoxW(h,L"Displays changed. Reopen Display Settings; no changes were saved.",L"Display Settings",MB_OK|MB_ICONINFORMATION);EndDialog(h,0);return TRUE;}
+ if(msg==WM_DISPLAYCHANGE){hide_numbers(h);event(3,1);MessageBoxW(h,L"Displays changed. Reopen Display Settings; no changes were saved.",L"Display Settings",MB_OK|MB_ICONINFORMATION);EndDialog(h,0);return TRUE;}
  if(msg!=WM_COMMAND)return FALSE;
  int id=LOWORD(wp);
+ if(id==IDENTIFY){identify(h);return TRUE;}
+ if(id==SWAP_OUTPUTS){
+  if(!check_inventory(h))return TRUE;
+  if(vo_swap_pending(monitors,count,&pending)){
+   dirty|=VO_EDIT_PRIMARY|VO_EDIT_SECONDARY;
+   select_monitor(h,PRIMARY,pending.primary);select_monitor(h,SECONDARY,pending.secondary);
+   state(h);event(2,0);
+  }
+  return TRUE;
+ }
  if(HIWORD(wp)==CBN_SELCHANGE&&id>=MODE&&id<=ASPECT){
   int choice=(int)SendDlgItemMessageW(h,id,CB_GETCURSEL,0,0);
   if(id==MODE){pending.mode=choice;dirty|=VO_EDIT_MODE;}
   else if(id==ASPECT){pending.aspect=choice;dirty|=VO_EDIT_ASPECT;}
   else if(choice>=0&&choice<(int)count){strcpy(id==PRIMARY?pending.primary:pending.secondary,monitors[choice].id);dirty|=id==PRIMARY?VO_EDIT_PRIMARY:VO_EDIT_SECONDARY;}
+  else if(choice==(int)count){
+   if(id==PRIMARY)strcpy(pending.primary,saved.primary);
+   else strcpy(pending.secondary,saved.secondary);
+   dirty&=~(id==PRIMARY?VO_EDIT_PRIMARY:VO_EDIT_SECONDARY);
+  }
+  if(pending.mode!=VO_SINGLE&&!pending.primary[0]&&(id==MODE||id==SECONDARY)){
+   for(unsigned i=0;i<count;i++)if(monitors[i].primary&&monitors[i].available){
+    strcpy(pending.primary,monitors[i].id);select_monitor(h,PRIMARY,pending.primary);break;
+   }
+  }
   state(h);event(2,0);return TRUE;
  }
  if(id==IDOK){
   if(!dirty){EndDialog(h,0);return TRUE;}
-  if(!discover()){event(3,2);MessageBoxW(h,L"Displays could not be checked. No changes were saved.",L"Display Settings",MB_OK|MB_ICONERROR);return TRUE;}
-  if(!pending.primary[0])for(unsigned i=0;i<count;i++)if(monitors[i].primary){strcpy(pending.primary,monitors[i].id);break;}
+  hide_numbers(h);
+  if(!check_inventory(h))return TRUE;
+  if(!pending.primary[0]&&(dirty&(VO_EDIT_MODE|VO_EDIT_PRIMARY|VO_EDIT_SECONDARY)))
+   for(unsigned i=0;i<count;i++)if(monitors[i].primary&&monitors[i].available){strcpy(pending.primary,monitors[i].id);break;}
   int error=vo_settings_validate(monitors,count,&pending,dirty);
   save_trace(0,error==VO_SETTINGS_OK,ERROR_SUCCESS);
   if(error){

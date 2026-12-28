@@ -17,8 +17,28 @@ static int vo_settings_validate(const VoMonitor *m,unsigned n,const VoPreference
  int b=vo_find(m,n,p->secondary);
  if(b<0||!m[b].available)return VO_SETTINGS_SECONDARY;
  if(a==b||!strcmp(p->primary,p->secondary))return VO_SETTINGS_SAME;
- /* Cloned outputs occupying the same desktop are not independent displays. */
- if(m[a].desktop.x==m[b].desktop.x&&m[a].desktop.y==m[b].desktop.y)return VO_SETTINGS_SAME;
- return VO_SETTINGS_OK;
+ /* Use the same containment and overlap checks as launch. */
+ VoOutput outputs[2];
+ return vo_plan(m,n,p->primary,p->secondary,outputs)==VO_DUAL_READY?VO_SETTINGS_OK:VO_SETTINGS_SAME;
+}
+
+/* Combo box indices refer to the opening snapshot, even if Windows later
+ * enumerates the same displays in a different order. */
+static inline int vo_inventory_matches(const VoMonitor *before,unsigned n,const VoMonitor *after,unsigned size){
+ if(!n||n!=size||n>VO_MAX_MONITORS)return 0;
+ for(unsigned i=0;i<n;i++){
+  VoRect a=before[i].desktop,b=after[i].desktop;
+  if(strcmp(before[i].id,after[i].id)||before[i].available!=after[i].available||
+     before[i].primary!=after[i].primary||a.x!=b.x||a.y!=b.y||a.w!=b.w||a.h!=b.h)return 0;
+ }
+ return 1;
+}
+static inline int vo_swap_pending(const VoMonitor *m,unsigned n,VoPreference *p){
+ if(p->mode!=VO_VERSUS&&p->mode!=VO_MIRROR)return 0;
+ VoOutput pair[2];
+ if(vo_plan(m,n,p->primary,p->secondary,pair)!=VO_DUAL_READY)return 0;
+ strcpy(p->primary,m[pair[1].monitor].id);
+ strcpy(p->secondary,m[pair[0].monitor].id);
+ return 1;
 }
 #endif

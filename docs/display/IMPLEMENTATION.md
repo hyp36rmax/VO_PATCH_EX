@@ -45,6 +45,13 @@ and player display IDs. Startup resolves the saved request into an effective mod
 before the game's retained entry point. Settings requiring reinitialization apply
 on the next launch; saving does not rebuild the running renderer.
 
+**Identify** shows the numbers from the F5 lists for three seconds. These
+numbers are local to the dialog. **Swap** exchanges the pending primary and
+secondary assignments for an independent dual pair. Cancel discards the swap.
+If the monitor list, order, availability, primary flag or desktop bounds change,
+reopen the dialog before saving. The dialog checks for overlapping outputs
+using the launch planner and explains temporary Single Display fallback.
+
 The resolver preserves requested preferences when a monitor is unavailable. It
 can choose an available primary and fall back to Single at launch without deleting
 saved IDs or aspect. This is not a promise of seamless renderer replacement after
