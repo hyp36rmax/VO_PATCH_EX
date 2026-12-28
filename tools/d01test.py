@@ -81,7 +81,7 @@ def main(path, width=2560, vp=vp):
     assert moved_hooks == 26, 'unexpected 1920 hook movement'
     for offset, value in old._ui_words(1920, 1080).items():
         assert vp._ui_words(1920, 1080)[offset] == value
-    assert old.BLOBS == {k:v for k,v in vp.BLOBS.items() if k != 'BOSSES'}, 'controller/shared annex blobs changed'
+    assert old.BLOBS == {k:v for k,v in vp.BLOBS.items() if k not in ('BOSSES', 'PVRWIDE', 'PVRBOSS', 'PVRHOLD', 'F5_PVR')}, 'controller/shared annex blobs changed'
     assert old.TANITA_DLL_SHA == vp.TANITA_DLL_SHA
     assert old.TANITA_SRC_SHA == vp.TANITA_SRC_SHA
     keys = set(vp.by_key(build)) - {'hires', 'bosses', 'bossunlock'}

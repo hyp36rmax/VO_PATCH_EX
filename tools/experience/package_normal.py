@@ -51,7 +51,7 @@ def main():
  notices=out/'Licenses';notices.mkdir();shutil.copy2(ROOT/'LICENSE',notices/'Pairomaniac-MIT.txt');shutil.copy2(a.wrapper/'LICENSE',notices/'cnc-ddraw-MIT.txt');shutil.copy2(internal/'LICENSE.txt',notices/'Python.txt')
  shutil.copy2(HERE/'ci/licenses/certifi-LICENSE.txt',notices/'certifi-LICENSE.txt')
  shutil.copy2(a.wrapper/'MinGW-runtime.txt',notices/'MinGW-runtime.txt')
- (notices/'Playable-Bosses.txt').write_text('Playable Bosses by Vortyne, from Pairomaniac\'s V-On Patcher.\nVO PATCH EX integration and expansions by hyp36rmax.\nUpstream source: https://github.com/pairomaniac/v-on-patcher\nPinned commit: 2c36b5ebe2bc879bc9c87baaaabf7aed4adfa4a0\nBoss portraits are pixel art after SEGA renders of SEGA characters.\nThe MIT license covers patcher code, not SEGA characters, game assets or trademarks.\n')
+ (notices/'Playable-Bosses.txt').write_text('Playable Bosses by Vortyne, from Pairomaniac\'s V-On Patcher.\nVO PATCH EX integration and expansions by hyp36rmax.\nUpstream source: https://github.com/pairomaniac/v-on-patcher\nPinned commit: 7da47156dec7322f0b806a91d2c98a048e73cfa7\nBoss portraits are pixel art after SEGA renders of SEGA characters.\nThe MIT license covers patcher code, not SEGA characters, game assets or trademarks.\n')
  (out/'READ-ME.txt').write_text((ROOT/'docs/releases'/(RELEASE_VERSION + '.md')).read_text())
 
  files={f.relative_to(out).as_posix():sha(f) for f in sorted(out.rglob('*')) if f.is_file()}

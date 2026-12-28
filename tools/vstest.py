@@ -14,6 +14,21 @@ for path in sys.argv[1:3]:
  original_pe=v._PE(baseline);ui_section=next(x for x in original_pe.sections if x['name']==b'.vohr')
  allowed=set(range(min(x['raddr'] for x in original_pe.sections if x['raddr'])))
  allowed.update(range(ui_section['raddr']+v.UI_KSBS,ui_section['raddr']+v.UI_KSBS+4))
+ # The dedicated split factor also lives in the F4 primary restore record.
+ factor=original_pe.base+ui_section['vaddr']+v.UI_KSBS
+ cursor=ui_section['raddr']+v.UI_F4TAB_OFF
+ matches=[]
+ while cursor+8<=ui_section['raddr']+v.UI_F4TAB_OFF+v.UI_F4TAB_SIZE:
+  target,size=struct.unpack_from('<II',baseline,cursor)
+  if not target:break
+  if target<=factor and factor+4<=target+size:
+   matches.append(cursor+8+factor-target)
+  cursor+=8+size*2
+ assert len(matches)==1
+ at=matches[0]
+ assert struct.unpack_from('<f',data,at)==(1.0,)
+ assert struct.unpack_from('<f',data,ui_section['raddr']+v.UI_KSBS)==(1.0,)
+ allowed.update(range(at,at+4))
  for marker in meta['markers']:
   off=original_pe.off(marker['entry']-original_pe.base);allowed.update(range(off,off+9))
  port=None if meta['edition']=='retail' else v.PORT['%08x'%v._pe_stamp(raw)]

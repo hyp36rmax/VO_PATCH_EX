@@ -9,9 +9,10 @@ v=selftest.load_patcher()
 baseline=subprocess.check_output(['git','show','3de764720c89da3e355ea05013c1f6f57fcc8d40:v-on-patcher.py'],cwd=ROOT,text=True)
 old=types.ModuleType('attribution_baseline');old.__file__=str(ROOT/'v-on-patcher.py');sys.modules[old.__name__]=old
 exec(compile(baseline,old.__file__,'exec'),old.__dict__)
-assert v.CREDITS==old.CREDITS and v.CREDIT_NEW_TILES==old.CREDIT_NEW_TILES and v.CREDIT_CELLS==old.CREDIT_CELLS
+assert v.CREDITS==old.CREDITS and v.credit_tiles()==(old.CREDIT_NEW_TILES, old.CREDIT_CELLS)
 assert v.LABEL==old.LABEL and v.REPO_URL==old.REPO_URL and v.LOGO_CREDIT==old.LOGO_CREDIT
-assert {k for k in v.BLOBS if v.BLOBS[k]!=old.BLOBS[k]}=={'TITLEVER'}
+assert {k for k in old.BLOBS if v.BLOBS[k]!=old.BLOBS[k]}=={'TITLEVER','DEBUGBOX','BOSSES'}
+assert set(v.BLOBS)-set(old.BLOBS)=={'PVRWIDE','PVRHOLD','PVRBOSS','F5_PVR'}
 assert 'Unified Overlay Menu Expansion: not included.' in v.EX_ATTRIBUTION
 for edition in (v.RETAIL,v.JPRE):
  for subtitle in ('', 'Pre-Release · abc1234', 'RC2 · abc1234', 'Dev · abc1234'):
@@ -57,7 +58,7 @@ for edition in (v.RETAIL, v.JPRE):
 try:v.title_data('Pre-Release · '+'a'*40)
 except ValueError:pass
 else:raise AssertionError('Oversized title accepted')
-print('PASS exact upstream credits/resources/constants and all non-title blobs preserved')
+print('PASS exact upstream credits/resources/constants and reviewed native blob differences')
 # Resource failure behavior and Restore Original, exercised only on copies.
 import tempfile
 for folder in map(pathlib.Path, sys.argv[1:]):

@@ -46,6 +46,11 @@ def tables(vp, build):
             actual = next(new for off, _old, new in rows if off == offset)
             assert actual == struct.pack('<I', vp.symbol_va(target, build)).hex()
 
+    # Device 2 uses XInput even on builds without the extended F7 profiles.
+    twin = 0x9520f if build is vp.RETAIL else build.sites[0x9520f][0]
+    assert [new for off, _, new in rows if off == twin] == [
+        struct.pack('<I', vp.symbol_va('JOYCHECKOK', build)).hex()]
+
     # Every new site is absent from unverified builds. On verified builds,
     # check startup, spending, dialog and INI routes as well as gameplay.
     hardware_sites = {

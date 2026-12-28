@@ -14,6 +14,9 @@ table (NOTES.md, *The builds*).
 | `asm/` | assembly sources for the blobs, `build.py` links them into `v-on-patcher.py` |
 | `asm/ui.asm` | the widescreen blob, built separately by `tools/uibuild.py` |
 | `input/` | native controller helper sources, mapping headers and committed `vontanita.dll` |
+
+| `asm/pvrwide.asm` | the PowerVR build's widescreen glue, on top of `asm/ui.asm` |
+| `asm/pvrboss.asm` | the PowerVR build's bosses glue, on top of `asm/bosses.asm` |
 | `net/` | `dpctrl.c` the netplay DLL, `rendezvous.py` the matchcode server |
 | `tools/` | the checks (`check.py` runs them all), the generators (`uibuild`, `hiresport`, `assets`, `portraits`, `map`), the by-hand tools, `bundle.py`, which assembles the Windows release's `_internal/`, and `package.py`, which CI uses to zip a build into the two release zips |
 | `launcher/` | the Windows release's `v-on-patcher.exe`: `launcher.c` runs `_internal\pythonw.exe _internal\v-on-patcher.py` and reports a crash, `build.bat` compiles it with MSVC, and `v-on-patcher.exe`, when present, is the signed copy every release ships |
@@ -31,20 +34,20 @@ is stale, so the line numbers are current.
 <!-- REGIONS BEGIN: tools/map.py -->
 | Lines | Region | Starts with |
 | --- | --- | --- |
-| 1–40 | header, imports, PE helpers | `#!/usr/bin/env python3` |
-| 41–2831 | widescreen: the layouts, `UI_CODE`, the port tables, the site builder | `# The resolution patch: the` |
-| 2832–2983 | widescreen apply: `hires_install`, section append, F4 table | `def hires_install(buf, width` |
-| 2984–3080 | disc images table, `Build` class, annex order | `DISC_IMAGES = {` |
-| 3081–4679 | the four builds: symbols, caves, site maps | `RETAIL = Build('English reta` |
-| 4680–6113 | generated site maps for the other three builds (`tools/buildsites.py`) | `# SITES JPRE BEGIN` |
-| 6114–18163 | the blobs, `BLOBS`, and `link()` | `BLOBS = {` |
-| 18164–18961 | banner and credit bitmaps, tile expansion | `LEVERS_CODE = link('LEVERS',` |
-| 18962–20068 | the patch table: `FEATURES`, `BY_KEY`, labels, tips, apply order | `FEATURES = [` |
-| 20069–20972 | ripping (`RAW = 2352`) and installing (`LOGICAL = 2048`) | `# --- ripping --------------` |
-| 20973–21821 | netplay setup, `SYNC_SITES`, cnc-ddraw, CD audio | `# --- netplay --------------` |
-| 21822–22350 | `Patcher`: reading a file, applying, restoring | `class Patcher:` |
-| 22351–22988 | the logo and icon (`tools/assets.py`), then the window strings | `# ASSETS BLOB BEGIN - tools/` |
-| 22989–25042 | the window (`run_tk`), the CLI, `main` | `def run_tk():` |
+| 1–43 | header, imports, PE helpers | `#!/usr/bin/env python3` |
+| 44–2866 | widescreen: the layouts, `UI_CODE`, the port tables, the site builder | `# The resolution patch: the` |
+| 2867–3239 | widescreen apply: `hires_install`, section append, F4 table | `def hires_install(buf, width` |
+| 3240–3351 | disc images table, `Build` class, annex order | `DISC_IMAGES = {` |
+| 3352–5546 | the five builds: symbols, caves, site maps, `unsupported()` | `RETAIL = Build('English reta` |
+| 5547–7354 | generated site maps for three builds (`tools/buildsites.py`), the PowerVR one by hand | `# SITES JPRE BEGIN` |
+| 7355–19623 | the blobs, `BLOBS`, and `link()` | `BLOBS = {` |
+| 19624–20711 | banner and credit bitmaps, tile expansion | `LEVERS_CODE = link('LEVERS',` |
+| 20712–21854 | the patch table: `FEATURES`, `BY_KEY`, labels, tips, apply order | `FEATURES = [` |
+| 21855–22927 | ripping (`RAW = 2352`) and installing (`LOGICAL = 2048`) | `# --- ripping --------------` |
+| 22928–23875 | netplay setup, `SYNC_SITES`, cnc-ddraw, CD audio | `# --- netplay --------------` |
+| 23876–24415 | `Patcher`: reading a file, applying, restoring | `class Patcher:` |
+| 24416–25068 | the logo and icon (`tools/assets.py`), then the window strings | `# ASSETS BLOB BEGIN - tools/` |
+| 25069–27329 | the window (`run_tk`), the CLI, `main` | `def run_tk():` |
 <!-- REGIONS END -->
 
 ## 3. `v_on.exe`
@@ -65,8 +68,7 @@ is stale, so the line numbers are current.
 What the patches needed to find, in address order. The rest of `.text` -
 most of it - has no name yet: the 3D geometry, physics, AI, the ending
 cutscene, the sound engine's core and the DirectPlay session code are
-untouched and unmapped. The fourteen functions the widescreen patch
-once wrapped and no longer does are listed with their addresses in
+untouched and unmapped. The fourteen functions the widescreen patch does not wrap are listed with their addresses in
 HIRES.md, *The pass functions*. `maps/` has the per-build function maps for the
 region around each site.
 
@@ -120,7 +122,7 @@ region around each site.
 | `0x6bf560–0x6bf5c0` | framebuffer: mode (`0x6bf560`), surfaces-exist (`0x6bf570`), picture origin and size (`0x6bf578`, `0x6bf5b8`), flags (`0x6bf598`), viewport 2 base (`0x6bf5b0`) | activate, hires |
 | `0x6c84c8`–`0x6c8600` | draw-skip flags, `0x6c84d0` frames per draw, `0x6c854c` viewport origins | framerate, hires |
 | `0x6c866c` | the font cache | hires (F4) |
-| `0x92f8ba`, `0x940168`, `0x941968` | the three photo backdrops' tile maps (64x48 words), byte-identical in all four builds | hires (recognised, not written) |
+| `0x92f8ba`, `0x940168`, `0x941968` | the three photo backdrops' tile maps (64x48 words), byte-identical in all four builds of `v_on.exe` | hires (recognised, not written) |
 | `0xbe4308` | the F5 speed choice | framerate |
 | `0x1ad0964`, `0x1ad09f0` | credits phase, ending frame counter | credits |
 | `0x1add128` | the inactive flag the loop idles on | activate |
@@ -183,7 +185,7 @@ within 16 KB of each other.
 | dinput | 1 | found by bytes: the `SetCooperativeLevel` flags push |
 | activate | 5 | `0x5b1520`, `0x5c56a2–0x5c6326`, the annex |
 | hires | 263 | 40 runs from `0x422f20` to `0x6c85f0`; the table above marks them |
-| padxinput | 90 | `0x442ea8`, `0x495aa0–0x49813a`, `0x5bcd3b`, `0x5c5eac–0x5c5f0e`, `.data 0x66ad60–0x66da8c`, `.rsrc`, the annex |
+| padxinput | 91 | `0x442ea8`, `0x495aa0–0x49813a`, `0x5bcd3b`, `0x5c5eac–0x5c5f0e`, `.data 0x66ad60–0x66da8c`, `.rsrc`, the annex |
 | nodisc | 1 | `0x5c82d4`, plus its section |
 | debugbox | 6 | `0x5c5942–0x5c597e`, the annex, plus its section |
 | defaults | 6 | `0x50b8d7–0x50bdc4` |

@@ -8,6 +8,8 @@ VO_GAME_RETAIL=$HOME/games/VIRTUAL-ON
 VO_GAME_OEM=$HOME/games/VIRTUAL-ON-OEM
 VO_GAME_JP=$HOME/games/VIRTUAL-ON-JP
 VO_GAME_JPRE=$HOME/games/VIRTUAL-ON-JP-RE
+# The PowerVR version: the credit and portrait checks do not run on it.
+VO_GAME_PVR=$HOME/games/VIRTUAL-ON-PVR
 
 # tools/vo-dll.sh installs into VO_GAME, or VO_GAME_RETAIL when it is unset.
 #VO_GAME=$HOME/games/VIRTUAL-ON
@@ -20,7 +22,8 @@ VO_PFX_A=$HOME/Faugus/virtual-on
 VO_PFX_B=$HOME/Faugus/virtual-on-jp
 
 # How to run them: umu with a Proton, or plain wine. Unset, umu-run is
-# taken from PATH and a Proton-CachyOS build is looked for.
-#VO_UMU=/usr/bin/umu-run
+# taken from PATH, else Faugus's own copy, and a Proton-CachyOS build is
+# looked for.
+#VO_UMU=$HOME/.local/share/faugus-launcher/umu-run
 #VO_PROTON="$HOME/.steam/root/compatibilitytools.d/Proton-CachyOS Latest"
 #VO_WINE=/usr/bin/wine

@@ -10,7 +10,7 @@ import diagnostics as d
 with tempfile.TemporaryDirectory() as td:
  root=Path(td)
  (root/'v_on.ini').write_text('ScrSize=3\nSSHoriz=0\nPassword=never-export\n')
- (root/'player-displays.ini').write_text('[Presentation]\nMode=2\nGameAspect=3\n[Players]\nPlayer1=private-monitor-identity\n')
+ (root/'player-displays.ini').write_text('[Diagnostics]\nLevel=DETAILED\n[Presentation]\nMode=2\nGameAspect=3\n[Players]\nPlayer1=private-monitor-identity\n')
  d.event(root,'configuration',{'selected_mode':2,'effective_mode':0,'profile':3,'secondary':1,'f4_state':0,'split_preference':2,'restart_required':True,'raw_input':'forbidden'})
  def exited(pid):
   assert pid==123

@@ -10,16 +10,23 @@ s.mode_profiles.engineering3840.load_private=cache(s.mode_profiles.engineering38
 catalog=Path(sys.argv[1]);v=s.mode_profiles.engineering3840.load_private()
 v.by_key=cache(v.by_key)
 index=json.loads((catalog/'catalog.json').read_text())
-# Credits-disabled boss-free masks retain the I01 recipes exactly.
-# test_title_catalog.py checks intentional title-only changes for every mask.
-import lzma,subprocess
-baseline=json.loads(lzma.decompress(subprocess.check_output(
- ['git','show','4a6ef2e3e3bc4354a4b75e00b86e677bf61fa83b:tools/experience/ci/catalog.json.xz'],
- cwd=Path(__file__).resolve().parents[2])))
-for name,entry in baseline['index']['entries'].items():
- if not (int(Path(name).stem) & (1 << index['keys'].index('credits'))):
-  assert index['entries'][name]==entry, ('credits-disabled recipe changed',name)
-print('PASS 256 credits-disabled boss-free recipe identities preserved; title-enabled masks checked separately',flush=True)
+# Relinking the guarded Extras dialog moves the following annex entries.
+# Rebuild every historical boss-free base with the two pinned upstream
+# changes. Check the full reconstructed image against its generated digest.
+import lzma, subprocess, types
+from attribution_baseline import align
+root = Path(__file__).resolve().parents[2]
+pin = '9562bb8ccf5ddf22ab4034d855cfa3a3c81f25b6'
+def read(path):
+ return subprocess.check_output(['git','show',pin+':'+path],cwd=root)
+baseline=json.loads(lzma.decompress(read('tools/experience/ci/catalog.json.xz')))
+assert baseline['profiles']==(catalog/'game_profiles.h').read_text()
+assert baseline['index']['keys']==index['keys']
+ref=types.ModuleType('experience')
+ref.__file__=str(root/'v-on-patcher.py')
+exec(read('v-on-patcher.py'),ref.__dict__)
+align(ref,v)
+ref.by_key=cache(ref.by_key)
 rows=[ast.literal_eval(line.rstrip(',').replace('{','[').replace('}',']')) for line in (catalog/'game_profiles.h').read_text().splitlines() if line.startswith('{0x')]
 assert len({tuple(row[:3]) for row in rows})==len(rows),'ambiguous first-match identity'
 def accepted(image,base,stamp,size):
@@ -35,6 +42,11 @@ with nullcontext(Catalog(catalog)) as archive:
    wanted['bossunlock']=False
    original,_,skipped=v.apply_selected(bytearray(raw),wanted,edition);assert not skipped
    if wanted.get('credits'):v.stamp_version(original,edition)
+   if not wanted['bosses']:
+    expected,_,skip=ref.apply_selected(bytearray(raw),wanted,ref.BUILDS[edition.md5])
+    assert not skip
+    if wanted['credits']:ref.stamp_version(expected,ref.BUILDS[edition.md5])
+    assert expected==original,(edition.short,mask)
    recipe=json.loads(archive.read(f'{edition.short}/{mask}.json'))
    assert hashlib.sha256(raw).hexdigest()==recipe['original']
    assert recipe['edition']==edition.short and recipe['mask']==mask

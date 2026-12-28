@@ -1,7 +1,7 @@
 """Pinned G02/S04 title expectations for historical whole-image comparisons.
 
 Keep every original equality assertion. Rebuild reference images with precisely
-this independently executed title blob; all other reference code/data is untouched.
+the title blob and the two upstream startup changes pinned below.
 """
 import hashlib
 OLD = '7ab9b719d3fc4c5416ad14a7bdc8975b455c733287b7a03fbdb6d0d59e0c9509'
@@ -13,11 +13,33 @@ def align(reference, current):
     new = hashlib.sha256(current.BLOBS['TITLEVER'][0]).hexdigest()
     assert old in (OLD, PREVIOUS, S04, NEW) and new == NEW, 'unreviewed attribution change'
     reference.BLOBS = dict(reference.BLOBS, TITLEVER=current.BLOBS['TITLEVER'])
-    reference.TITLEVER_CODE = reference.link('TITLEVER', reference.RETAIL)
+    # The guarded F11 procedure grows by 18 bytes. Relink every historical
+    # annex reference at its new address, preserving the original payloads.
+    import subprocess
+    from pathlib import Path
+    import types
+    pin = '7da47156dec7322f0b806a91d2c98a048e73cfa7'
+    upstream = types.ModuleType('guard_reference')
+    upstream.__file__ = reference.__file__
+    exec(subprocess.check_output(['git', 'show', pin + ':v-on-patcher.py'],
+                                 cwd=Path(__file__).resolve().parents[1]), upstream.__dict__)
+    assert current.BLOBS['DEBUGBOX'] == upstream.BLOBS['DEBUGBOX']
+    reference.BLOBS['DEBUGBOX'] = upstream.BLOBS['DEBUGBOX']
+    for name in ('PVRWIDE', 'PVRHOLD', 'PVRBOSS', 'F5_PVR'):
+        assert current.BLOBS[name] == upstream.BLOBS[name]
+    for build in (reference.RETAIL, reference.JPRE):
+        source = upstream.BUILDS[build.md5]
+        for symbol in ('DLGOK', 'DLGBUSY'):
+            build.symbols[symbol] = source.symbols[symbol]
+    reference.JPRE.sites[0x9520f] = upstream.JPRE.sites[0x9520f]
+    for key, _, _, sites in reference.FEATURES:
+        if key == 'padxinput' and not any(off == 0x9520f for off, _, _ in sites):
+            sites.append((0x9520f, '185d4900', reference.abs32('JOYCHECKOK')))
     def stamp(buf, build=reference.RETAIL):
         at = reference.site('TITLEVER').for_build(build) + len(reference.TITLEVER_CODE) - current.TITLEVER_LEN
         buf[at:at + current.TITLEVER_LEN] = current.title_data()
     reference.stamp_version = stamp
+    reference.TITLEVER_CODE = reference.link('TITLEVER', reference.RETAIL)
     # Retail Sym/At values are materialized at import. Re-evaluate their
     # original recipes after the reviewed blob-size change (JPRE does this
     # naturally in features()). Do not copy any sites from the current module.
