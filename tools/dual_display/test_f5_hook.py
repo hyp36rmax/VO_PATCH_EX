@@ -13,7 +13,7 @@ v = mode_profiles.engineering3840.load_private()
 for folder in map(Path, sys.argv[1:]):
     raw = (folder / 'v_on.exe').read_bytes()
     baseline, meta = mode_profiles.build(raw, 'wide')
-    edition = v.RETAIL if meta['edition'] == 'retail' else v.JPRE
+    edition = next(b for b in v.BUILDS.values() if b.short == meta['edition'])
     image, hook = f5_hook.install(baseline, edition)
     oldpe, pe = v._PE(baseline), v._PE(image)
     for section in oldpe.sections:

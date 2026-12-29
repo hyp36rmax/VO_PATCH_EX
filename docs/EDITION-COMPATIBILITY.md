@@ -62,3 +62,41 @@ Run `python tools/experience/test_edition_parity.py PATH_TO_JPRE_EXE` to compare
 the mapped controller patch with the Japanese rerelease reference. The other
 three layouts use synthetic fixtures. Real installation, controller assignment,
 rendering and gameplay remain unverified on those editions.
+
+## PVR03 extended display build
+
+The private four-edition build routes USA OEM and Japanese original through
+the same F5 Display dialog, startup profiles, configuration store and
+Apply/Restore transaction as Retail and Japanese rerelease. Use normal patcher
+launch for those editions. F5 selects Single Display (4:3, 16:9, 21:9 or
+32:9), Dual Display Versus or Dual Display Mirror. Restart to apply.
+PowerVR stays on the upstream SGL path with optional controller trials only.
+
+The checked-in catalog still covers Retail and Japanese rerelease. It does
+not contain OEM or Japanese original recipes. The two-edition development
+package retains the PVR02 trial above. The extended build requires four
+verified original installations, NASM, Capstone and the existing wrapper
+build toolchain. Keep original files and generated output outside Git.
+
+From the repository root, substitute the four installation directories in
+the following commands. Use a fresh output directory.
+
+    python tools/experience/build_catalog.py ../extended RETAIL JPRE --oem OEM --jp JP
+    python tools/experience/test_catalog_identity.py ../extended RETAIL JPRE OEM JP
+
+Build the mode-aware wrapper with the existing build workflow and
+`--profiles ../extended/game_profiles.h`. Pass that wrapper directory and
+the same catalog to `package_normal.py` with `--build-kind development`.
+Run `test_normal_package.py PACKAGE` and
+`test_normal_install.py PACKAGE RETAIL JPRE OEM JP` from tools/experience
+using absolute paths. The build rejects a mismatched wrapper or incomplete
+catalog. Never reuse a two-edition wrapper with the four-edition catalog.
+
+**Verified with synthetic layouts** — Five profile images per additional
+edition, startup plan replay, integrated Apply, failed runtime write rollback
+and Restore. Run `python tools/experience/test_display_editions.py` without
+game files to repeat those checks.
+
+**Needs validation** — The original OEM and Japanese executable layouts,
+4,096 real recipe combinations, physical F5 persistence, F4 transitions,
+movie playback, dual output, Local VS and controller assignment on Windows.

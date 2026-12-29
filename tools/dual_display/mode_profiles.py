@@ -15,9 +15,9 @@ def build(raw,profile,wanted=None):
     v=engineering3840.load_private();edition=v.BUILDS[hashlib.md5(raw).hexdigest()]
     options=dict.fromkeys(v.by_key(edition),True) if wanted is None else dict(wanted)
     if profile=='dual':
-        data,_=engineering_shared.build(raw,options)
+        data,metadata=engineering_shared.build(raw,options)
         from split_preference import install
-        data,_=install(data,edition)
+        data,_=install(data,edition,{m['name']:m['entry'] for m in metadata['markers']})
         data=bytearray(data)
     else:
         wanted=dict(options);wanted['hires']=PROFILES[profile] or False

@@ -11,7 +11,7 @@ import mode_profiles
 engineering3840 = mode_profiles.engineering3840
 
 
-def install(image, edition):
+def install(image, edition, markers=None):
     v = engineering3840.load_private()
     data = bytearray(image); pe = v._PE(data)
     ui = next(s for s in pe.sections if s['name'] == b'.vohr')
@@ -29,9 +29,11 @@ def install(image, edition):
         assert data[off]==0xe9 and va+5+struct.unpack_from('<i',data,off+1)[0]==uv+target
         hooks.append((name,off,va,uv+target))
     # Capture defaults before the existing frame or either marker forces vertical.
-    for name, raw in (('frame',0x1c751b),('marker_a',0x5485c0-0x400c00),('marker_b',0x475930-0x400c00)):
-        if name=='frame':off=offset(raw)
-        else:off=pe.off((0x5485c0 if name=='marker_a' else 0x475930)-pe.base) if port is None else pe.off((0x543d60 if name=='marker_a' else 0x474940)-pe.base)
+    if markers is None:
+        markers = {'retail':dict(a=0x5485c0,b=0x475930),
+                   'jpre':dict(a=0x543d60,b=0x474940)}[edition.short]
+    for name, off in (('frame',offset(0x1c751b)),('marker_a',pe.off(markers['a']-pe.base)),
+                      ('marker_b',pe.off(markers['b']-pe.base))):
         va=v._va_at(pe,off);assert data[off] in (0xe8,0xe9)
         target=va+5+struct.unpack_from('<i',data,off+1)[0]
         assert pe.base+vs['vaddr']<=target<pe.base+vs['vaddr']+vs['vsize']

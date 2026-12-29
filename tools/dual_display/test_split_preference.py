@@ -9,7 +9,7 @@ import mode_profiles,split_preference
 v=mode_profiles.engineering3840.load_private()
 for folder in map(Path,sys.argv[1:]):
  raw=(folder/'v_on.exe').read_bytes();edition=v.BUILDS[hashlib.md5(raw).hexdigest()]
- baseline,_=mode_profiles.engineering_shared.build(raw);image,m=split_preference.install(baseline,edition);pe=v._PE(image)
+ baseline,meta=mode_profiles.engineering_shared.build(raw);image,m=split_preference.install(baseline,edition,{row['name']:row['entry'] for row in meta['markers']});pe=v._PE(image)
  assert len(image)==len(baseline) and v._PE(baseline).sections==pe.sections
  port=None if edition.short=='retail' else v.PORT['%08x'%v._pe_stamp(raw)]
  addr=lambda a:a if port is None else port['va'][a]

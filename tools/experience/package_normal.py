@@ -10,6 +10,14 @@ def main():
  validate_release_tag(os.environ.get('GITHUB_REF_NAME', '') if os.environ.get('GITHUB_REF_TYPE') == 'tag' else '')
  if subprocess.run(['git','diff','--quiet','HEAD','--'],cwd=ROOT).returncode:
   raise ValueError('Commit tracked source changes before building an identified package')
+ index=json.loads((a.catalog/'catalog.json').read_text())
+ if 'display_editions' in index:
+  from edition_parity import validate_catalog
+  validate_catalog(index,a.build_kind)
+  metadata=json.loads((a.wrapper/'private-build.json').read_text())
+  if (not metadata['mode_aware'] or metadata['selected_profiles_sha256']!=sha(a.catalog/'game_profiles.h')
+      or metadata['dll_sha256']!=sha(a.wrapper/'ddraw.dll')):
+   raise ValueError('Extended catalog requires its own mode-aware display wrapper')
  out=a.output.resolve();out.mkdir(parents=True,exist_ok=False)
  shutil.copy2(a.baseline/'v-on-patcher.exe',out/'v-on-patcher.exe')
  shutil.copytree(a.baseline/'_internal',out/'_internal',ignore=shutil.ignore_patterns('__pycache__','*.pyc','_ctypes_test.pyd'))

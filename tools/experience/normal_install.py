@@ -69,9 +69,15 @@ def bind(cls,scope,package):
                 except OSError:break
                 p=p.parent
         return logs
-    # These editions have upstream patch maps but no Experience runtime
-    # recipes. Never infer eligibility from a missing or damaged catalog.
-    upstream_editions = (scope['OEM'], scope['JP'], scope['PVR'])
+    # An extended development catalog is explicit. A missing recipe must
+    # never silently route a supported edition back to upstream Apply.
+    expanded = ()
+    if 'display_editions' in index:
+        from edition_parity import validate_catalog
+        validate_catalog(index, payload['version']['kind'])
+        expanded = (scope['OEM'], scope['JP'])
+    upstream_editions = tuple(b for b in (scope['OEM'], scope['JP'], scope['PVR'])
+                              if b not in expanded)
 
     trial = (payload['version']['kind'] == 'development' and
              os.environ.get('VO_EX_EDITION_TEST') == '1')
@@ -110,9 +116,36 @@ def bind(cls,scope,package):
         if (root/JOURNAL).exists():return False,['Experience: use Restore Original before applying again.']
         if self.build in upstream_editions:
             return upstream_apply(self, wanted)
+        if self.build in expanded:
+            from edition_parity import controller_build
+            original = self.build
+            enabled = scope['CUSTOM_BUILDS']
+            try:
+                exe = Path(self.exe_path)
+                raw = exe.read_bytes()
+                if len(raw) != original.size or hashlib.md5(raw).hexdigest() != original.md5:
+                    return False, ['Verified original required. Use Restore Original first.']
+                backup = Path(str(exe)+'.bak')
+                if backup.exists() and backup.read_bytes() != raw:
+                    return False, ['Existing executable backup differs from this edition.']
+                if wanted.get('padxinput'):
+                    self.build = controller_build(scope, original, raw)
+                    scope['CUSTOM_BUILDS'] = enabled | {original.md5}
+                    scope['_check_table'](self.build)
+                return integrated_apply(self, wanted, root)
+            except (OSError, ValueError, KeyError, AssertionError) as exc:
+                return False, ['Edition verification failed: '+str(exc)]
+            finally:
+                self.build = original
+                scope['CUSTOM_BUILDS'] = enabled
+        return integrated_apply(self, wanted, root)
+
+    def integrated_apply(self, wanted, root):
         before={};journal=root/JOURNAL
         try:
             raw=Path(self.exe_path).read_bytes();mask=mask_for(wanted);r=recipe(self.build.short,mask)
+            if r['edition'] != self.build.short or r['mask'] != mask:
+                raise ValueError('Recipe identity mismatch')
             if sha(raw)!=r['original']:return False,['Experience: verified original game required. Use Restore Original first.']
             assets={}
             for name,digest in payload['files'].items():
@@ -181,6 +214,8 @@ def bind(cls,scope,package):
     def restore(self):
         root=Path(self.exe_path).resolve().parent
         journal=root/JOURNAL
+        if self.build in expanded and scope['backup_is_original'](self.exe_path+'.bak') is not self.build:
+            return ['Restore stopped. A matching original executable backup is required.']
         if self.build in upstream_editions:
             if journal.exists():
                 return ['Restore stopped. This folder contains a separate Experience installation.']

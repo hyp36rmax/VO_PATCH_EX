@@ -11,11 +11,32 @@ import mode_profiles
 
 SITES = {'retail': (0x5c747d, 0x427e00), 'jpre': (0x5c1d4c, 0x427a60)}
 
+def dialog_site(data, edition, port):
+    # DialogBoxParam pushes the callback just before the instance and
+    # dialog ID. Bind it to the mapped F5 initialization in this edition.
+    if edition.short not in ('retail', 'jpre', 'oem', 'jp'):
+        raise ValueError('unsupported F5 renderer')
+    def mapped(site):
+        return port['off'][site][0] if port else site
+    pos = mapped(0x1c68ec) - 0x6f
+    if data[pos-2:pos+1] != bytes.fromhex('6a0068') or data[pos+5:pos+12] != bytes.fromhex('8b4508506a7fa1'):
+        raise ValueError('unexpected F5 dialog call')
+    callback, = struct.unpack_from('<I', data, pos+1)
+    start = edition.off(callback)
+    if not 0 < mapped(0x272c4)-start <= 0x120 or data[start:start+9] != bytes.fromhex('558bec83ec10535657'):
+        raise ValueError('unexpected F5 callback')
+    result = edition.va(pos), callback
+    if result != SITES.get(edition.short, result):
+        raise ValueError('F5 callback differs from reference')
+    return result
+
+
 def install(data, edition):
     v = mode_profiles.engineering3840.load_private()
     data = bytearray(data)
     pe = v._PE(data)
-    site, original = SITES[edition.short]
+    port = None if edition.short == 'retail' else v.PORT['%08x' % edition.stamp]
+    site, original = dialog_site(data, edition, port)
     offset = pe.off(site - pe.base)
     if data[offset:offset + 5] != b'\x68' + struct.pack('<I', original):
         raise ValueError('unverified F5 callback argument')

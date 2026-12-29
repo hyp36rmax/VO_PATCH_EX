@@ -20,7 +20,11 @@ for path in root.rglob('*'):
 assert (root/'v-on-patcher.exe').read_bytes()[:2]==b'MZ'
 assert (ex/'payload/vodisplay.dll').read_bytes()[:2]==b'MZ'
 index=json.loads((ex/'catalog/catalog.json').read_text())
-assert len(index['entries'])==2 * (1 << len(index['keys']))
+if 'display_editions' in index:
+ from edition_parity import validate_catalog
+ validate_catalog(index,json.loads((ex/'payload-manifest.json').read_text())['version']['kind'])
+else:
+ assert len(index['entries'])==2 * (1 << len(index['keys']))
 assert (ex/'catalog'/NAME).is_file(), 'Production catalog must use compact storage'
 assert not (ex/'catalog/recipes.zip').exists(), 'Redundant legacy catalog must not ship'
 catalog=Catalog(ex/'catalog')

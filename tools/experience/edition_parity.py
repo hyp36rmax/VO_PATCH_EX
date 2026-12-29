@@ -123,3 +123,16 @@ def trial_apply(scope, patcher, raw, wanted, apply, aspect):
             if helper.is_file() and helper.read_bytes() == dll:
                 helper.unlink()
             marker.unlink()
+
+
+def validate_catalog(index, kind):
+    editions = ['retail', 'jpre', 'oem', 'jp']
+    if kind != 'development' or index['display_editions'] != editions:
+        raise ValueError('Unexpected development display editions')
+    if index['keys'] != ['hires', 'padxinput', 'nodisc', 'debugbox', 'defaults',
+                         'sound', 'movie', 'credits', 'bosses', 'bossunlock']:
+        raise ValueError('Unexpected development options')
+    expected = {f'{name}/{mask}.json' for name in editions
+                for mask in range(1 << len(index['keys']))}
+    if set(index['entries']) != expected:
+        raise ValueError('Incomplete development display catalog')

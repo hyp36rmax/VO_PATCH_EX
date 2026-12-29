@@ -14,11 +14,24 @@ import engineering3840
 from capstone import Cs, CS_ARCH_X86, CS_MODE_32
 
 
+def marker_start(original, first, second):
+    # The marker functions move independently. Both mapped positive bearing
+    # comparisons must belong to the same function as the negative pair.
+    prologue = bytes.fromhex('558bec81ece0000000')
+    begin = max(0, first - 0x240)
+    if original.count(prologue, begin, first) != 1:
+        raise ValueError('ambiguous marker entry')
+    for pos in (first, second):
+        if original[pos-1:pos+4] != bytes.fromhex('3d00150000'):
+            raise ValueError('unexpected positive bearing comparison')
+    return original.index(prologue, begin, first)
+
+
 def build(original, wanted=None):
     vp = engineering3840.load_private()
     edition = vp.BUILDS[hashlib.md5(original).hexdigest()]
-    if edition.short not in ('retail', 'jpre'):
-        raise ValueError('private VS supports verified Retail/JPRE only')
+    if edition.short not in ('retail', 'jpre', 'oem', 'jp'):
+        raise ValueError('unsupported VS renderer')
     wanted = dict.fromkeys(vp.by_key(edition), True) if wanted is None else dict(wanted)
     wanted['hires'] = (3840, 1080)
     data, _, skipped = vp.apply_selected(bytearray(original), wanted, edition)
@@ -61,11 +74,13 @@ def build(original, wanted=None):
     bearing = 0x1500 + round(margin * 65536 / 360)
     md = Cs(CS_ARCH_X86, CS_MODE_32)
     markers = []
-    for name, entry, lo, positives in (
-        ('a', 0x5485c0 if port is None else 0x543d60, 0x205d38, (0x147b60, 0x147cc8)),
-        ('b', 0x475930 if port is None else 0x474940, 0x1fb4a0, (0x074ed0, 0x075038)),
+    for name, lo, positives in (
+        ('a', 0x205d38, (0x147b60, 0x147cc8)),
+        ('b', 0x1fb4a0, (0x074ed0, 0x075038)),
     ):
-        start = pe.off(entry - pe.base)
+        positive_offsets = [offset(x) for x in positives]
+        start = marker_start(original, *positive_offsets)
+        entry = vp._va_at(pe, start)
         displaced = bytes(data[start:start + 9])
         if displaced != bytes.fromhex('558bec81ece0000000'):
             raise ValueError('unverified marker prologue')
@@ -77,6 +92,9 @@ def build(original, wanted=None):
         if not instructions or instructions[-1].mnemonic != 'ret':
             raise ValueError('marker boundary not verified')
         negatives = [pe.off(i.address-pe.base)+1 for i in instructions if bytes(i.bytes)==bytes.fromhex('3d00ebffff')]
+        decoded = [pe.off(i.address-pe.base)+1 for i in instructions if bytes(i.bytes)==bytes.fromhex('3d00150000')]
+        if decoded != positive_offsets:
+            raise ValueError('bearing sites outside marker function')
         if len(negatives) != 2:
             raise ValueError('unverified bearing comparison count')
         fields = []

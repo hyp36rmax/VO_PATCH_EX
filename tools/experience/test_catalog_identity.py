@@ -20,7 +20,12 @@ pin = '9562bb8ccf5ddf22ab4034d855cfa3a3c81f25b6'
 def read(path):
  return subprocess.check_output(['git','show',pin+':'+path],cwd=root)
 baseline=json.loads(lzma.decompress(read('tools/experience/ci/catalog.json.xz')))
-assert baseline['profiles']==(catalog/'game_profiles.h').read_text()
+extended=index.get('display_editions')
+if extended:
+ assert extended==['retail','jpre','oem','jp'] and len(sys.argv)==6
+ assert set(index['entries'])=={f'{name}/{mask}.json' for name in extended for mask in range(1<<len(index['keys']))}
+else:
+ assert baseline['profiles']==(catalog/'game_profiles.h').read_text()
 assert baseline['index']['keys']==index['keys']
 ref=types.ModuleType('experience')
 ref.__file__=str(root/'v-on-patcher.py')
@@ -35,14 +40,16 @@ def accepted(image,base,stamp,size):
  return False
 count=0
 with nullcontext(Catalog(catalog)) as archive:
- for folder in map(Path,sys.argv[2:]):
+ from build_catalog import register_edition
+ for i,folder in enumerate(map(Path,sys.argv[2:])):
   raw=(folder/'v_on.exe').read_bytes();edition=v.BUILDS[hashlib.md5(raw).hexdigest()]
+  if extended:edition=register_edition(v,raw,extended[i])
   for mask in range(1 << len(index['keys'])):
    wanted=dict.fromkeys(v.ESSENTIAL,True);wanted.update({key:bool(mask&(1<<i)) for i,key in enumerate(index['keys'])})
    wanted['bossunlock']=False
    original,_,skipped=v.apply_selected(bytearray(raw),wanted,edition);assert not skipped
    if wanted.get('credits'):v.stamp_version(original,edition)
-   if not wanted['bosses']:
+   if not wanted['bosses'] and edition.short in ('retail','jpre'):
     expected,_,skip=ref.apply_selected(bytearray(raw),wanted,ref.BUILDS[edition.md5])
     assert not skip
     if wanted['credits']:ref.stamp_version(expected,ref.BUILDS[edition.md5])

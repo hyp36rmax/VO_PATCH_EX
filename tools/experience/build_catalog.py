@@ -7,8 +7,28 @@ import startup_image as si
 import engineering_shared
 
 def sha(data):return hashlib.sha256(data).hexdigest()
+def register_edition(v, raw, expected):
+ from edition_parity import controller_build
+ edition=v.BUILDS.get(hashlib.md5(raw).hexdigest())
+ if edition is None or edition.short!=expected or len(raw)!=edition.size:
+  raise ValueError('Verified original required for '+expected)
+ if expected in ('oem','jp'):
+  edition=controller_build(vars(v),edition,raw)
+  v.CUSTOM_BUILDS |= {edition.md5}
+  v.BUILDS[edition.md5]=edition
+  v._check_table(edition)
+ elif expected not in ('retail','jpre'):
+  raise ValueError('Unsupported display edition')
+ return edition
+
+
 def main():
- p=argparse.ArgumentParser();p.add_argument('output',type=Path);p.add_argument('retail',type=Path);p.add_argument('jpre',type=Path);a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument('output',type=Path);p.add_argument('retail',type=Path);p.add_argument('jpre',type=Path)
+ p.add_argument('--oem',type=Path);p.add_argument('--jp',type=Path);a=p.parse_args()
+ if not __debug__:p.error('Recipe validation requires assertions')
+ if bool(a.oem)!=bool(a.jp):p.error('Provide both --oem and --jp')
+ folders={'retail':a.retail,'jpre':a.jpre}
+ if a.oem:folders.update(oem=a.oem,jp=a.jp)
  # This offline process uses one private patcher instance; generators only
  # read its tables. Avoid recompiling the embedded blobs for every profile.
  si.mode_profiles.engineering3840.load_private=cache(si.mode_profiles.engineering3840.load_private)
@@ -17,8 +37,8 @@ def main():
  v.by_key=cache(v.by_key)
  keys=list(v.EXTRA[:7]+v.ABOUT)+['bosses','bossunlock'];index={'keys':keys,'entries':{}};rows=set();count=0
  with zipfile.ZipFile(out/'recipes.zip','w',zipfile.ZIP_DEFLATED) as z:
-  for folder in [a.retail,a.jpre]:
-   raw=(folder/'v_on.exe').read_bytes();edition=v.BUILDS[hashlib.md5(raw).hexdigest()]
+  for expected,folder in folders.items():
+   raw=(folder/'v_on.exe').read_bytes();edition=register_edition(v,raw,expected)
    cached={}
    for mask in range(1<<len(keys)):
     # Pre-unlock is a file transaction only; reuse the verified executable
@@ -53,6 +73,9 @@ def main():
     row='{'+','.join(hex(x) for x in (pe.base,v._pe_stamp(raw),size,sig,loop,dm['state']['mode1'],dm['state']['split'],dm['ui']+0x1e88))+',{'+','.join(hex(b) for b in dual[off:off+32])+'}}'
     rows.add(row);count+=1
     if count%16==0:print('validated option images',count,flush=True)
+ if len({tuple(row.split(',')[:3]) for row in rows})!=len(rows):
+  raise ValueError('Ambiguous wrapper identity')
+ if a.oem:index['display_editions']=list(folders)
  (out/'catalog.json').write_text(json.dumps(index,indent=2)+'\n')
  (out/'game_profiles.h').write_text('/* Exact F01-P04 generated image identities. */\n#include <stdint.h>\ntypedef struct {uintptr_t base;unsigned stamp,size;uintptr_t signature,loop,mode,split,show;unsigned char bytes[32];} VoGameProfile;\nstatic const VoGameProfile vo_profiles[]={\n'+',\n'.join(sorted(rows))+'\n};\n')
  print('PASS',count,'option images;',len(rows),'strict wrapper identities',flush=True)
